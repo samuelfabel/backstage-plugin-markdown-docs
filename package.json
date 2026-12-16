@@ -1,0 +1,13 @@
+{
+  "name": "backstage-plugin-markdown-docs-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Repository tooling for the markdown-docs Backstage plugin packages.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "db:migrate": "node --env-file=.env scripts/db-migrate.mjs"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
+  }
+}
