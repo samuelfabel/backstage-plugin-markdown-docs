@@ -1,0 +1,14 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: markdown-docs-demo
+  description: Demo entity for the markdown-docs plugin
+  annotations:
+    # Path to the docs folder that ships with this repository. The backend reads
+    # it from the machine that runs the backend, and resolves a relative path
+    # against its working directory (packages/backend).
+    markdown-docs/source: ../../../plugin/example/docs
+spec:
+  type: documentation
+  lifecycle: experimental
+  owner: guests

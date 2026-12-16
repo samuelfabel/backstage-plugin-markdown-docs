@@ -1,0 +1,69 @@
+# Broken blocks
+
+One broken block for each addon. Each addon should show the code block again,
+write a `[markdown-docs] … could not render a block` warning to the browser
+console, and leave nothing else on the page.
+
+## Mermaid
+
+```mermaid
+flowchart LR
+  A[unclosed --> B
+```
+
+## KaTeX
+
+```math
+\frac{1}
+```
+
+## PlantUML
+
+```plantuml
+@startuml
+this is not plantuml
+@enduml
+```
+
+## D2
+
+```d2
+user ->
+```
+
+## Graphviz
+
+```dot
+digraph G { -> }
+```
+
+## Vega-Lite
+
+```vega-lite
+{ "mark": }
+```
+
+## DBML
+
+```dbml
+Table {
+  garbage!!
+}
+```
+
+## Markmap
+
+Markmap accepts almost any text. This block has no text, so the map would be
+empty; the addon counts that as a failure.
+
+```markmap
+-
+```
+
+## MDX
+
+```mdx
+# Bad MDX
+
+<MyComponent>
+```
