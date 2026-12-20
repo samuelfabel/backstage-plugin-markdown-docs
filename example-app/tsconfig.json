@@ -5,8 +5,7 @@
     "packages/*/config.d.ts",
     "plugins/*/src",
     "plugins/*/config.d.ts",
-    "plugins/*/dev",
-    "plugins/*/migrations"
+    "plugins/*/dev"
   ],
   "exclude": ["node_modules"],
   "compilerOptions": {

@@ -22,6 +22,8 @@ const fix = process.argv.includes('--fix');
 const pairs = [
   ['../plugin/frontend', 'plugins/markdown-docs'],
   ['../plugin/backend', 'plugins/markdown-docs-backend'],
+  ['../plugin/addons/drawio', 'plugins/markdown-docs-drawio'],
+  ['../plugin/addons/likec4', 'plugins/markdown-docs-likec4'],
 ];
 
 // Not plugin source: install and build output.
@@ -80,6 +82,7 @@ export function differences(source, target) {
 }
 
 export function mirror(source, target) {
+  mkdirSync(target, { recursive: true });
   const keep = new Set(listFiles(source));
   for (const file of listFiles(target)) {
     if (!keep.has(file)) rmSync(join(target, file));

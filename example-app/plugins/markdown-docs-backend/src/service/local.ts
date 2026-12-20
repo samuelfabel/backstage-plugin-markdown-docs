@@ -42,7 +42,7 @@ export async function listMarkdownFiles(root: string): Promise<string[]> {
   return found.sort();
 }
 
-/** Reads one Markdown file from `root`. Returns undefined when the path escapes `root`. */
+/** Reads one Markdown file from `root`. Returns undefined when the path escapes `root` or the file is missing. */
 export async function readMarkdownFile(
   root: string,
   relativePath: string,
@@ -51,5 +51,10 @@ export async function readMarkdownFile(
   const base = path.resolve(root);
   if (target !== base && !target.startsWith(base + path.sep)) return undefined;
   if (!isMarkdown(target)) return undefined;
-  return fs.readFile(target);
+  try {
+    return await fs.readFile(target);
+  } catch (err: any) {
+    if (err?.code === 'ENOENT') return undefined;
+    throw err;
+  }
 }

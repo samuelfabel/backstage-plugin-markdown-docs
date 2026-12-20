@@ -15,12 +15,6 @@ export const markdownDocsPlugin = createBackendPlugin({
         auth: coreServices.auth,
       },
       async init({ httpRouter, catalog, urlReader, logger, auth }) {
-        try {
-          // Load DATABASE_URL from a .env file when the host app has one.
-          process.loadEnvFile();
-        } catch {
-          // No .env file: use the environment of the host process.
-        }
         httpRouter.use(
           await createRouter({
             catalog,

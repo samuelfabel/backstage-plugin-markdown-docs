@@ -4,6 +4,7 @@ import IconButton from '@material-ui/core/IconButton';
 import Tooltip from '@material-ui/core/Tooltip';
 import CheckIcon from '@material-ui/icons/Check';
 import FileCopyIcon from '@material-ui/icons/FileCopyOutlined';
+import { codeText } from './dom';
 
 const LABEL = 'Copy code';
 
@@ -27,8 +28,17 @@ function CopyButton({ text }: { text: string }) {
 
   return (
     <Tooltip title={label}>
-      <IconButton size="small" style={{ padding: 2 }} aria-label={label} onClick={copy}>
-        {label === 'Copied' ? <CheckIcon fontSize="small" /> : <FileCopyIcon fontSize="small" />}
+      <IconButton
+        size="small"
+        style={{ padding: 2 }}
+        aria-label={label}
+        onClick={copy}
+      >
+        {label === 'Copied' ? (
+          <CheckIcon fontSize="small" />
+        ) : (
+          <FileCopyIcon fontSize="small" />
+        )}
       </IconButton>
     </Tooltip>
   );
@@ -59,7 +69,8 @@ export function CopyCodeAddon({
       pre.style.position = 'relative';
       pre.appendChild(host);
 
-      const text = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+      const code = pre.querySelector('code');
+      const text = code ? codeText(code) : pre.textContent ?? '';
       const root = createRoot(host);
       root.render(<CopyButton text={text} />);
       roots.push(root);

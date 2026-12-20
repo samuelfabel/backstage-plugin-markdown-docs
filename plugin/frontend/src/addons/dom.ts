@@ -1,4 +1,5 @@
 import { RefObject, useEffect, useRef } from 'react';
+import { AddonPackageMissingError } from './optional';
 
 export type CodeBlockRender = (
   code: string,
@@ -8,6 +9,17 @@ export type CodeBlockRender = (
 
 export const addonClassName = (name: string) =>
   `markdown-docs-block markdown-docs-${name}`;
+
+/** Returns the source text of a code block with its line breaks. */
+export function codeText(code: Element): string {
+  const lines = code.querySelectorAll(':scope > .markdown-docs-code-line');
+  if (lines.length > 0) {
+    return Array.from(lines)
+      .map(line => line.textContent ?? '')
+      .join('\n');
+  }
+  return code.textContent ?? '';
+}
 
 /**
  * Adds a wrapper element after every fenced code block whose language matches.
@@ -62,7 +74,7 @@ export function useCodeBlocks(
       const language = match ? match[1].toLowerCase() : '';
       if (!languages.includes(language)) continue;
 
-      const text = (code.textContent || '').trim();
+      const text = codeText(code).trim();
       if (!text) continue;
 
       const wrapper = document.createElement('div');
@@ -86,11 +98,25 @@ export function useCodeBlocks(
           note.remove();
         } catch (error) {
           note.remove();
-          wrapper.remove();
+          if (error instanceof AddonPackageMissingError) {
+            // Keep the code visible and show how to install the package.
+            wrapper.className =
+              'markdown-docs-block markdown-docs-addon-missing';
+            wrapper.dataset.mdAddon = name;
+            wrapper.setAttribute('role', 'alert');
+            wrapper.style.cssText =
+              'border:1px solid #d32f2f;background:#fdecea;color:#8b0000;border-radius:4px;padding:0.5rem 0.75rem;font-size:0.9em;';
+            wrapper.textContent = error.message;
+          } else {
+            wrapper.remove();
+          }
           delete pre.dataset.mdAddon;
           pre.style.display = '';
           // eslint-disable-next-line no-console
-          console.warn(`[markdown-docs] ${name} could not render a block`, error);
+          console.warn(
+            `[markdown-docs] ${name} could not render a block`,
+            error,
+          );
         }
       });
     }
@@ -114,7 +140,10 @@ export function replaceTextMatches(
   pattern: RegExp,
   build: (match: RegExpExecArray) => DocumentFragment,
 ): void {
-  const regex = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`);
+  const regex = new RegExp(
+    pattern.source,
+    pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`,
+  );
 
   for (const textNode of textNodesIn(element)) {
     const text = textNode.nodeValue || '';
@@ -127,7 +156,9 @@ export function replaceTextMatches(
     let match: RegExpExecArray | null;
     while ((match = regex.exec(text))) {
       if (match.index > last) {
-        fragment.appendChild(document.createTextNode(text.slice(last, match.index)));
+        fragment.appendChild(
+          document.createTextNode(text.slice(last, match.index)),
+        );
       }
       fragment.appendChild(build(match));
       last = match.index + match[0].length;

@@ -1,0 +1,64 @@
+# See the Documentation tab in the example app
+
+In this tutorial, we will start the Backstage app in `example-app` and open the demo documentation. We will check file switching, rendered blocks, and the fallback for broken blocks.
+
+## Before you start
+
+You need:
+
+- Node.js 24 or a compatible version. The app declares Node `^24.15.0 || ^26.13.0`.
+- Yarn. The app pins Yarn 4.13.0 in `.yarnrc.yml`.
+- Network access for `yarn install`.
+- A browser.
+
+## Start the example app
+
+Run the commands from the repository root:
+
+```sh
+cd example-app
+yarn install
+yarn start
+```
+
+The app starts the frontend on `http://localhost:3000` and the backend on `http://localhost:7007`. Wait until the frontend build reports success.
+
+If the app stops and says a plugin copy is out of date, sync the copies and start again:
+
+```sh
+yarn sync:plugins
+yarn start
+```
+
+## Open the demo documentation
+
+1. Open `http://localhost:3000` in a browser.
+2. Select **Enter** to sign in as a guest.
+3. Open the `markdown-docs-demo` component in the catalog.
+4. Select the **Documentation** tab. The URL ends in `/markdown-docs`.
+
+The plugin reads the Markdown files from `plugin/example/docs`. The demo entity sets that path in its `markdown-docs/source` annotation.
+
+## Check the rendered blocks
+
+The demo has three pages:
+
+- `README.md` has one block for each addon, such as Mermaid, KaTeX, PlantUML, D2, Graphviz, Vega-Lite, draw.io, LikeC4, Markmap, DBML, admonitions, MDX, and code blocks.
+- `setup.md` has one Mermaid diagram.
+- `broken.md` has one invalid block for each addon, including draw.io and LikeC4.
+
+Do these checks:
+
+1. On `README.md`, confirm that the diagrams, math, charts, tables, and callout boxes render.
+2. Select `setup.md`. Confirm that only its Mermaid diagram is visible.
+3. Select `README.md` again. Confirm that the old diagrams from `setup.md` are gone.
+4. Open `broken.md`. Confirm that each invalid block shows its source code again instead of an empty box.
+
+When a block fails, the addon also writes a `[markdown-docs] ... could not render a block` warning to the browser console.
+
+## Next steps
+
+- To add the plugin to your own app, see [Install the plugin in a Backstage app](../how-to/install-in-backstage-app.md).
+- To choose the documentation source for an entity, see [Entity annotations](../reference/entity-annotations.md).
+- To check the supported fenced blocks, see [Built-in addons](../reference/addons.md).
+- For more setup notes, including proxy and clipboard details, see [`plugin/example/README.md`](../../plugin/example/README.md).

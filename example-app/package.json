@@ -14,6 +14,7 @@
     "tsc:full": "tsc --skipLibCheck false --incremental false",
     "check:plugins": "node scripts/check-plugin-sync.mjs",
     "test:checker": "node --test scripts/check-plugin-sync.test.mjs",
+    "verify:optional-addons": "node scripts/verify-optional-addons.mjs",
     "sync:plugins": "node scripts/check-plugin-sync.mjs --fix",
     "clean": "backstage-cli repo clean",
     "test": "yarn check:plugins && backstage-cli repo test",
