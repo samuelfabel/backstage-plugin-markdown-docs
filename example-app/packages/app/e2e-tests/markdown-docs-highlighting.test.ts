@@ -43,3 +43,22 @@ test('highlights fenced and inline code in the demo docs', async ({ page }) => {
   const inline = page.locator('code.hljs').filter({ hasText: 'const a = 1' });
   await expect(inline.locator('.hljs-keyword')).toHaveText('const');
 });
+
+test('copies the highlighted code with the copy button', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openDemoDocs(page);
+
+  const block = page
+    .locator('.markdown-docs-code-block')
+    .filter({ has: page.locator('code.language-js') });
+  const copyButton = block.getByRole('button', { name: 'Copy code' });
+  await expect(copyButton).toBeVisible();
+  await copyButton.click();
+  await expect(block.getByRole('button', { name: 'Copied' })).toBeVisible();
+
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toBe("const message = 'copy me';\nconsole.log(message);");
+});
