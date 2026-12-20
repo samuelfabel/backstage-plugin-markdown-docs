@@ -1,0 +1,353 @@
+# Built-in addons reference
+
+Addons are React components registered as extensions of the `markdown-docs` frontend plugin. The plugin loads each addon only when its block appears on the page.
+
+This page covers the addons that ship in `backstage-plugin-markdown-docs` and the optional addon packages for [draw.io](#drawio) and [LikeC4](#likec4). The separate packages keep their renderer libraries out of apps that do not use them.
+
+Addons render in two locations:
+
+- **Content**: finds matching blocks in the rendered Markdown, hides the source block, and adds the rendered element.
+- **Settings**: adds a control to the Documentation toolbar.
+
+## Install addon libraries
+
+The renderer libraries are optional peer dependencies of `backstage-plugin-markdown-docs`. Install only the packages for the addons your docs use. Add the packages to `packages/app/package.json` in `dependencies`, then run `yarn install`. You can also run `yarn workspace app add <packages>` from the app folder.
+
+| Addon       | Packages to install               |
+| ----------- | --------------------------------- |
+| Mermaid     | `mermaid`                         |
+| KaTeX       | `katex`                           |
+| PlantUML    | `plantuml-encoder`                |
+| D2          | `@d2lang/d2`                      |
+| Graphviz    | `@viz-js/viz`                     |
+| Vega        | `vega`, `vega-embed`, `vega-lite` |
+| Admonitions | None                              |
+| Markmap     | `@markmap/parse`, `@markmap/view` |
+| DBML        | `@dbml/core`                      |
+| MDX         | `@mdx-js/mdx`                     |
+| CopyCode    | None                              |
+| TextSize    | None                              |
+
+For example, to render Mermaid diagrams and math, run:
+
+```sh
+yarn workspace app add mermaid katex
+```
+
+Install the packages before you build the app. If a package is missing, the app still builds. The addon keeps the source code visible and shows a notice with the install command, for example `yarn workspace app add katex`. The browser console also logs `[markdown-docs] <name> could not render a block`. Inline math shows the same notice when the page has no display math block, and logs `[markdown-docs] katex could not load`.
+
+The `example-app` in this repository uses every addon. It lists all the packages above in `packages/app/package.json`. Run `yarn verify:optional-addons` in `example-app` to test the missing-package path with `katex` removed from `node_modules`.
+
+draw.io and LikeC4 are not optional peer dependencies of the frontend plugin. They are separate addon packages that include their own renderer libraries. See [Separate addon packages](#separate-addon-packages).
+
+## Supported blocks
+
+| Addon       | Location | Input                                                  | Output                                |
+| ----------- | -------- | ------------------------------------------------------ | ------------------------------------- |
+| Mermaid     | Content  | Fenced `mermaid`                                       | Diagram as SVG                        |
+| KaTeX       | Content  | Fenced `math`, `katex`, `latex`, `tex`; inline `$...$` | Math formulas                         |
+| PlantUML    | Content  | Fenced `plantuml`, `puml`                              | Diagram image from a PlantUML server  |
+| D2          | Content  | Fenced `d2`                                            | Diagram as SVG                        |
+| Graphviz    | Content  | Fenced `dot`, `graphviz`                               | Graph as SVG                          |
+| Vega        | Content  | Fenced `vega`, `vega-lite`                             | Chart rendered with `vega-embed`      |
+| Admonitions | Content  | `!!! type "Title"` or `> [!TYPE]`                      | Colored callout box                   |
+| Markmap     | Content  | Fenced `markmap`                                       | Mind map as SVG                       |
+| DBML        | Content  | Fenced `dbml`                                          | Table cards and a list of relations   |
+| MDX         | Content  | Fenced `mdx`                                           | Compiled MDX content                  |
+| CopyCode    | Content  | Any visible fenced code block                          | Copy button in the top-right corner   |
+| TextSize    | Settings | Toolbar button                                         | Cycles the documentation text size    |
+| draw.io     | Content  | Fenced `drawio` (separate package)                     | Diagram as SVG rendered with maxGraph |
+| LikeC4      | Content  | Fenced `likec4` (separate package)                     | LikeC4 view rendered in a shadow root |
+
+## Fenced block examples
+
+### Mermaid
+
+````markdown
+```mermaid
+flowchart LR
+  A[Catalog entity] --> B[markdown-docs]
+```
+````
+
+Mermaid renders a diagram as SVG. It uses `securityLevel: 'strict'`. If Mermaid returns an error picture, the addon treats it as a failure.
+
+### KaTeX
+
+Display math:
+
+````markdown
+```math
+e^{i\pi} + 1 = 0
+```
+````
+
+Inline math uses single dollar signs:
+
+```markdown
+Inline math works too: $a^2 + b^2 = c^2$.
+```
+
+Inline math runs inside paragraphs, list items, table cells, definition lists, and summary elements. It skips code blocks and existing rendered math. Display math throws on invalid input. Inline math renders errors with `throwOnError: false`.
+
+### PlantUML
+
+````markdown
+```plantuml
+@startuml
+Alice -> Bob: Request
+Bob --> Alice: Response
+@enduml
+```
+````
+
+PlantUML needs a Java server. The default server is `https://www.plantuml.com/plantuml`. To use another server, change `PLANTUML_SERVER` in `plugin/frontend/src/addons/PlantUMLAddon.tsx`.
+
+The addon fetches the SVG to detect error pictures. If the server has no CORS headers, the browser cannot read the response and loads the image directly. A syntax error or a server error restores the original code block.
+
+### D2
+
+````markdown
+```d2
+user -> plugin: opens tab
+plugin -> backend: /content
+```
+````
+
+D2 renders locally in the browser as SVG. Small diagrams keep their native width, capped at the page width.
+
+### Graphviz
+
+````markdown
+```dot
+digraph G {
+  rankdir=LR;
+  entity -> tree -> content;
+}
+```
+````
+
+Graphviz renders locally with `@viz-js/viz`. Both `dot` and `graphviz` fences work.
+
+### Vega and Vega-Lite
+
+````markdown
+```vega-lite
+{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "data": { "values": [{ "x": "A", "y": 3 }, { "x": "B", "y": 7 }] },
+  "mark": "bar",
+  "encoding": {
+    "x": { "field": "x", "type": "nominal" },
+    "y": { "field": "y", "type": "quantitative" }
+  }
+}
+```
+````
+
+Vega blocks must contain valid JSON. The addon renders with `vega-embed`, uses the SVG renderer, and hides the embed actions.
+
+### Admonitions
+
+MkDocs style:
+
+```markdown
+!!! tip "MkDocs style"
+
+This text is the body of the tip box.
+```
+
+GitHub style:
+
+```markdown
+> [!WARNING]
+> This text is the body of the warning box.
+```
+
+Supported types: `note`, `tip`, `info`, `important`, `warning`, `caution`, `danger`, and `error`.
+
+- In MkDocs style, the body is the next block after the `!!!` line. The title is optional.
+- In GitHub style, the first paragraph of the blockquote must start with `[!TYPE]`.
+- Unknown types are left as normal Markdown.
+
+### Markmap
+
+````markdown
+```markmap
+# markdown-docs
+## Frontend
+### Addons
+## Backend
+```
+````
+
+Markmap turns headings and list items into mind-map nodes. Other text does not create nodes. If the map has no nodes, the addon restores the code block.
+
+### DBML
+
+````markdown
+```dbml
+Table users {
+  id integer [pk]
+  email varchar
+}
+
+Table posts {
+  id integer [pk]
+  user_id integer
+}
+
+Ref: posts.user_id > users.id
+```
+````
+
+DBML renders one card per table with field names, types, and a `(PK)` marker. It also adds a list of relations below the cards. It does not draw a relation graph. If the block has no tables, the addon restores the code block.
+
+### MDX
+
+````markdown
+```mdx
+# Hello from MDX
+
+The MDX addon compiled this block.
+```
+````
+
+MDX compiles only the content inside the fenced block. The rest of the page stays plain Markdown.
+
+## Separate addon packages
+
+These addons ship as separate packages. Each package declares its renderer as a normal dependency, so the core plugin does not install the renderer for apps that do not use the addon. The [installation guide](../how-to/install-in-backstage-app.md#install-the-optional-addon-packages) shows how to copy the packages and register their frontend modules.
+
+| Addon   | Package                                 | Fence    | Renderer                                                 |
+| ------- | --------------------------------------- | -------- | -------------------------------------------------------- |
+| draw.io | `backstage-plugin-markdown-docs-drawio` | `drawio` | `@maxgraph/core` and `pako`                              |
+| LikeC4  | `backstage-plugin-markdown-docs-likec4` | `likec4` | `@likec4/language-services` and `@likec4/diagram` 1.55.0 |
+
+Both addons parse and render the block in the browser. They do not need an extra build step or a static script file in the app.
+
+### draw.io
+
+Write draw.io XML in a fenced `drawio` block. The block can contain an `<mxfile>` with one or more pages, or a plain `<mxGraphModel>`. Compressed `<diagram>` pages work too.
+
+````markdown
+```drawio
+<mxGraphModel>
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+    <mxCell id="a" value="Docs" style="rounded=1;whiteSpace=wrap;" vertex="1" parent="1">
+      <mxGeometry x="40" y="40" width="120" height="50" as="geometry" />
+    </mxCell>
+    <mxCell id="b" value="Backstage" style="rounded=1;whiteSpace=wrap;" vertex="1" parent="1">
+      <mxGeometry x="240" y="40" width="140" height="50" as="geometry" />
+    </mxCell>
+    <mxCell id="e" value="renders" edge="1" parent="1" source="a" target="b">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+  </root>
+</mxGraphModel>
+```
+````
+
+The addon renders the first page with `@maxgraph/core`. It does not load the draw.io `viewer.min.js` or `viewer-static.min.js` script, and the app does not need a static file from draw.io. Built-in shapes and common draw.io styles render as SVG. Custom stencils, draw.io plugins, and pages after the first page are not rendered. An invalid block or one with no cells restores the source code and logs `[markdown-docs] drawio could not render a block`.
+
+### LikeC4
+
+Write LikeC4 DSL in a fenced `likec4` block:
+
+````markdown
+```likec4
+specification {
+  element actor
+  element system
+  element component
+}
+
+model {
+  user = actor 'User'
+  docs = system 'Docs' {
+    plugin = component 'markdown-docs'
+  }
+  user -> plugin 'opens the Documentation tab'
+}
+
+views {
+  view index {
+    include *
+  }
+}
+```
+````
+
+The addon parses the DSL and computes the layout in the browser with `@likec4/language-services`. It then renders one view with `@likec4/diagram`. It needs no LikeC4 CLI, generated model file, or Vite plugin.
+
+- When the block has no `views` block, the addon adds a default `index` view that includes every element.
+- When the model has an `index` view, the addon shows it. Otherwise it shows the first view.
+- One block renders one view. Put each view you want in its own block.
+- Click the diagram to open the LikeC4 browser overlay. Panning and zooming are off.
+- An invalid model restores the source code and logs `[markdown-docs] likec4 could not render a block`.
+
+The layout runs in the browser, so a large model takes more time before the diagram appears. The addon uses LikeC4 1.55.0 because that release supports React 18.
+
+## Page-level addons
+
+### CopyCode
+
+CopyCode adds a copy button to every visible code block. It skips blocks hidden by diagram addons. The button tooltip and accessible label are `Copy code`, `Copied`, and `Copy failed`.
+
+The clipboard API needs permission for the page origin. A remote or preview browser can block the write. In that case, the button shows `Copy failed`.
+
+### TextSize
+
+TextSize adds a toolbar button. Each click increases the text size by 10%, from 100% to 150%, then returns to 100%.
+
+## Markdown features without an addon
+
+- GitHub Flavored Markdown is supported by `remark-gfm`, including tables, task lists, and footnotes. Footnotes use `[^1]` and `[^1]: text`.
+- Raw HTML is parsed and then sanitized with `rehype-sanitize`.
+- Structurizr DSL has no browser renderer. Those blocks stay as normal code blocks.
+- Markdown syntax extensions (frontmatter, heading ids, table of contents, abbreviations, definition lists, underline, mark, insert, superscript, subscript, keyboard keys, spoilers, wiki links, attribute lists, critic markup, emoji shortcodes, smart symbols, progress bars, fancy list markers, details blocks, and callout directives) work without an addon. Syntax highlighting for fenced blocks (`title`, `linenos`, `hl_lines`, `linewrap`, `codehilite`, `linenums`), inline highlighting with `#!lang`, and tilde fences also work without an addon. See the [Markdown support reference](markdown-support.md).
+- Items that still need work are listed under [Not supported yet](markdown-support.md#not-supported-yet).
+
+## Rendering behavior and errors
+
+The Markdown body renders to sanitized HTML and keeps the `language-*` class on fenced code blocks. Each Content addon finds its blocks by that class.
+
+- Heavy renderers and `katex` CSS load with a weak dynamic `import()` only when their first block appears. The bundler makes a separate chunk when the package is installed and only warns when it is missing. The renderer packages are optional peer dependencies; see [Install addon libraries](#install-addon-libraries).
+- Blocks render one at a time, so one bad block does not stop the others.
+- If a renderer fails, the addon removes its output and shows the original code block again.
+- The browser console receives `[markdown-docs] <name> could not render a block`.
+
+## Custom addons
+
+A custom addon is a React component that receives `containerRef` and `content`. Content addons should return `null` and change the DOM in `useEffect`.
+
+```ts
+import { createFrontendModule } from '@backstage/frontend-plugin-api';
+import { AddonBlueprint } from 'backstage-plugin-markdown-docs';
+import { MyAddon } from './MyAddon';
+
+export const myAddonModule = createFrontendModule({
+  pluginId: 'markdown-docs',
+  extensions: [
+    AddonBlueprint.make({
+      name: 'my-addon',
+      params: { name: 'MyAddon', location: 'Content', component: MyAddon },
+    }),
+  ],
+});
+```
+
+For fenced code blocks, use the exported `useCodeBlocks` helper. It finds the matching block, hides the code, and restores it when rendering fails.
+
+## Related pages
+
+- [Entity annotations reference](entity-annotations.md)
+- [See the Documentation tab in the example app](../tutorials/getting-started.md)
+- [Use the copy button and text size controls](../how-to/use-copy-code-and-text-size.md)
+- [Add diagrams and charts to Markdown](../how-to/use-diagrams-and-charts.md)
+- [Add math with KaTeX](../how-to/use-math.md)
+- [Add admonitions and MDX blocks](../how-to/use-admonitions-and-mdx.md)
+- [Create a custom addon](../how-to/create-a-custom-addon.md)
+- [Markdown support reference](markdown-support.md)

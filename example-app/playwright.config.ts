@@ -20,28 +20,28 @@ import { generateProjects } from '@backstage/e2e-test-utils/playwright';
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
+const playwrightUrl = process.env.PLAYWRIGHT_URL;
+
 export default defineConfig({
-  timeout: 60_000,
+  timeout: 120_000,
+
+  // One worker keeps memory low on small CI runners and VMs.
+  workers: 1,
 
   expect: {
     timeout: 30_000,
   },
 
-  // Run your local dev server before starting the tests
-  webServer: process.env.CI
+  // Serve a production build from the backend unless PLAYWRIGHT_URL points to
+  // a running app. The dev server uses about 3 GB of memory.
+  webServer: playwrightUrl
     ? []
     : [
         {
-          command: 'yarn start app',
-          url: 'http://localhost:3000',
-          reuseExistingServer: true,
-          timeout: 120_000,
-        },
-        {
-          command: 'yarn start backend',
-          port: 7007,
-          reuseExistingServer: true,
-          timeout: 60_000,
+          command: 'yarn workspace app build && yarn start backend',
+          url: 'http://localhost:7007',
+          reuseExistingServer: false,
+          timeout: 240_000,
         },
       ],
 
@@ -52,15 +52,13 @@ export default defineConfig({
   reporter: [['html', { open: 'never', outputFolder: 'e2e-test-report' }]],
 
   use: {
-    actionTimeout: 0,
-    baseURL:
-      process.env.PLAYWRIGHT_URL ??
-      (process.env.CI ? 'http://localhost:7007' : 'http://localhost:3000'),
+    baseURL: playwrightUrl ?? 'http://localhost:7007',
     screenshot: 'only-on-failure',
     trace: 'on-first-retry',
   },
 
   outputDir: 'node_modules/.cache/e2e-test-results',
 
-  projects: generateProjects(), // Find all packages with e2e-test folders
+  // Find all packages with e2e-test folders. Default to the Chrome channel.
+  projects: generateProjects({ channel: process.env.PLAYWRIGHT_CHANNEL }),
 });

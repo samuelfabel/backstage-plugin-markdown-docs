@@ -4,7 +4,6 @@ import { CatalogService } from '@backstage/plugin-catalog-node';
 import { UrlReaderService } from '@backstage/backend-plugin-api';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { listMarkdownFiles, localSource, readMarkdownFile } from './local';
-import { listDocViews, recordDocView } from './docViews';
 
 export type RouterDeps = {
   catalog: CatalogService;
@@ -170,49 +169,6 @@ export async function createRouter(deps: RouterDeps): Promise<Router> {
     } catch (err: any) {
       logger.error('Failed to load docs content', { err });
       res.status(500).json({ error: err?.message ?? 'Failed to load docs content' });
-    }
-  });
-
-  // Recent documentation views, newest first.
-  router.get('/views', async (req: Request, res: Response) => {
-    const entityRef = getQueryParam(req, 'entityRef');
-    if (!entityRef) {
-      res.status(400).json({ error: 'entityRef is required' });
-      return;
-    }
-    const requested = Number.parseInt(getQueryParam(req, 'limit') ?? '', 10);
-    const limit = Number.isFinite(requested) ? Math.min(Math.max(requested, 1), 100) : 20;
-    try {
-      const views = await listDocViews(entityRef, limit);
-      res.json({ views });
-    } catch (err: any) {
-      logger.error('Failed to load doc views', { err });
-      res.status(500).json({ error: err?.message ?? 'Failed to load doc views' });
-    }
-  });
-
-  // Saves one documentation view.
-  router.post('/views', async (req: Request, res: Response) => {
-    const entityRef = typeof req.body?.entityRef === 'string' ? req.body.entityRef.trim() : '';
-    const pagePath = typeof req.body?.path === 'string' ? req.body.path.trim() : '';
-    if (!entityRef) {
-      res.status(400).json({ error: 'entityRef is required' });
-      return;
-    }
-    if (!pagePath) {
-      res.status(400).json({ error: 'path is required' });
-      return;
-    }
-    if (!/\.(md|mdx)$/i.test(pagePath)) {
-      res.status(400).json({ error: 'path must be a Markdown file' });
-      return;
-    }
-    try {
-      const view = await recordDocView(entityRef, pagePath);
-      res.status(201).json({ view });
-    } catch (err: any) {
-      logger.error('Failed to save doc view', { err });
-      res.status(500).json({ error: err?.message ?? 'Failed to save doc view' });
     }
   });
 

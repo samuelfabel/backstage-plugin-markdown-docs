@@ -11,7 +11,9 @@ export function MarkdownDocs() {
   const addonsApi = useApi(markdownDocsAddonsApiRef);
   const addons = addonsApi.getAddons();
 
-  const entityRef = `${entity.kind}:${entity.metadata.namespace ?? 'default'}/${entity.metadata.name}`;
+  const entityRef = `${entity.kind}:${entity.metadata.namespace ?? 'default'}/${
+    entity.metadata.name
+  }`;
 
   const [files, setFiles] = useState<string[]>([]);
   const [selected, setSelected] = useState<string>('');
@@ -27,9 +29,14 @@ export function MarkdownDocs() {
     setLoading(true);
     setError(undefined);
     fetchApi
-      .fetch(`/api/markdown-docs/tree?entityRef=${encodeURIComponent(entityRef)}`)
+      .fetch(
+        `plugin://markdown-docs/tree?entityRef=${encodeURIComponent(
+          entityRef,
+        )}`,
+      )
       .then(async res => {
-        if (!res.ok) throw new Error(`Could not load docs list (${res.status})`);
+        if (!res.ok)
+          throw new Error(`Could not load docs list (${res.status})`);
         const data = await res.json();
         if (cancelled) return;
         const list: string[] = Array.isArray(data.files) ? data.files : [];
@@ -59,7 +66,9 @@ export function MarkdownDocs() {
     setError(undefined);
     fetchApi
       .fetch(
-        `/api/markdown-docs/content?entityRef=${encodeURIComponent(entityRef)}&path=${encodeURIComponent(selected)}`,
+        `plugin://markdown-docs/content?entityRef=${encodeURIComponent(
+          entityRef,
+        )}&path=${encodeURIComponent(selected)}`,
       )
       .then(async res => {
         if (!res.ok) throw new Error(`Could not load docs (${res.status})`);
@@ -89,15 +98,32 @@ export function MarkdownDocs() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginBottom: '0.5rem' }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          gap: '0.5rem',
+          marginBottom: '0.5rem',
+        }}
+      >
         {settingsAddons.map(a => (
-          <a.component key={a.name} containerRef={containerRef} content={content} />
+          <a.component
+            key={a.name}
+            containerRef={containerRef}
+            content={content}
+          />
         ))}
       </div>
 
       <div style={{ display: 'flex', gap: '1rem' }}>
         {files.length > 1 && (
-          <nav style={{ minWidth: 200, borderRight: '1px solid #ddd', paddingRight: '1rem' }}>
+          <nav
+            style={{
+              minWidth: 200,
+              borderRight: '1px solid #ddd',
+              paddingRight: '1rem',
+            }}
+          >
             <ul style={{ listStyle: 'none', padding: 0 }}>
               {files.map(f => (
                 <li key={f} style={{ marginBottom: '0.25rem' }}>
@@ -119,12 +145,20 @@ export function MarkdownDocs() {
           </nav>
         )}
         <div ref={containerRef} style={{ flex: 1 }}>
-          {content !== undefined ? <MarkdownBody content={content} /> : <p>Loading…</p>}
+          {content !== undefined ? (
+            <MarkdownBody content={content} />
+          ) : (
+            <p>Loading…</p>
+          )}
         </div>
       </div>
 
       {contentAddons.map(a => (
-        <a.component key={a.name} containerRef={containerRef} content={content} />
+        <a.component
+          key={a.name}
+          containerRef={containerRef}
+          content={content}
+        />
       ))}
     </div>
   );

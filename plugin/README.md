@@ -3,6 +3,12 @@
 An alternative to Backstage TechDocs that renders Markdown directly, without running
 MkDocs in Docker or any build step.
 
+For the full documentation, start at [`docs/README.md`](../docs/README.md).
+It links to the [getting started tutorial](../docs/tutorials/getting-started.md),
+the [installation guide](../docs/how-to/install-in-backstage-app.md), the
+[entity annotations reference](../docs/reference/entity-annotations.md), and the
+[built-in addons reference](../docs/reference/addons.md).
+
 ## Why
 
 TechDocs requires generating a static site (MkDocs + Docker) and publishing it.
@@ -13,13 +19,15 @@ and renders them in the Backstage UI.
 
 - `frontend/` — Backstage frontend plugin (`pluginId: markdown-docs`).
 - `backend/` — Backstage backend plugin (`pluginId: markdown-docs`).
+- `addons/drawio/` — Optional draw.io addon package (`backstage-plugin-markdown-docs-drawio`).
+- `addons/likec4/` — Optional LikeC4 addon package (`backstage-plugin-markdown-docs-likec4`).
 
 ## Registration
 
 Backend (new backend system), in your `packages/backend/src/index.ts`:
 
 ```ts
-backend.add(import('@backstage/plugin-markdown-docs-backend'));
+backend.add(import('backstage-plugin-markdown-docs-backend'));
 ```
 
 Frontend, in your app (new frontend system), add the plugin to your features:
@@ -66,40 +74,79 @@ This plugin ships its own addon framework (no MkDocs required). Addons are React
 components registered as extensions of the `markdown-docs` frontend plugin and
 rendered in named locations around the documentation.
 
+The addon renderer libraries are optional peer dependencies. Install only the
+packages for the addons your docs use. For example, run
+`yarn workspace app add mermaid katex` in a Backstage app to add Mermaid and
+KaTeX. If a package is missing, the app still builds. The block stays as code
+and shows a notice with the install command. The browser console also logs a
+warning. See the
+[addons reference](../docs/reference/addons.md#install-addon-libraries) for the
+full package list.
+
 Built-in addons:
 
-- `Mermaid` (Content) — renders fenced ```mermaid code blocks as diagrams.
-- `KaTeX` (Content) — renders fenced ```math/```katex/```latex/```tex and inline `$...$` math.
-- `PlantUML` (Content) — renders fenced ```plantuml/```puml blocks with a PlantUML server.
-- `D2` (Content) — renders fenced ```d2 blocks.
-- `Graphviz` (Content) — renders fenced ```dot/```graphviz blocks.
-- `Vega` (Content) — renders fenced ```vega/```vega-lite blocks.
-- `Admonitions` (Content) — renders `!!! type "Title"` and `> [!TYPE]` blocks.
-- `Markmap` (Content) — renders fenced ```markmap blocks as mind maps.
-- `DBML` (Content) — renders fenced ```dbml blocks as table cards and relations.
-- `MDX` (Content) — compiles fenced ```mdx blocks, so the page stays Markdown.
-- `CopyCode` (Content) — adds a copy button to code blocks.
-- `TextSize` (Settings) — adjusts the documentation font size.
+- `Mermaid` (Content) — renders fenced `mermaid` code blocks as diagrams. Needs `mermaid`.
+- `KaTeX` (Content) — renders fenced `math`, `katex`, `latex`, `tex` and inline `$...$` math. Needs `katex`.
+- `PlantUML` (Content) — renders fenced `plantuml`, `puml` blocks with a PlantUML server. Needs `plantuml-encoder`.
+- `D2` (Content) — renders fenced `d2` blocks. Needs `@d2lang/d2`.
+- `Graphviz` (Content) — renders fenced `dot`, `graphviz` blocks. Needs `@viz-js/viz`.
+- `Vega` (Content) — renders fenced `vega`, `vega-lite` blocks. Needs `vega`, `vega-embed`, and `vega-lite`.
+- `Admonitions` (Content) — renders `!!! type "Title"` and `> [!TYPE]` blocks. Needs no extra package.
+- `Markmap` (Content) — renders fenced `markmap` blocks as mind maps. Needs `@markmap/parse` and `@markmap/view`.
+- `DBML` (Content) — renders fenced `dbml` blocks as table cards and relations. Needs `@dbml/core`.
+- `MDX` (Content) — compiles fenced `mdx` blocks, so the page stays Markdown. Needs `@mdx-js/mdx`.
+- `CopyCode` (Content) — adds a copy button to code blocks. Needs no extra package.
+- `TextSize` (Settings) — adjusts the documentation font size. Needs no extra package.
+
+Two addons ship as separate packages so their renderers do not load for apps that do not use them:
+
+- `backstage-plugin-markdown-docs-drawio` — renders fenced `drawio` blocks in the browser with `@maxgraph/core`. It does not need a static draw.io viewer script.
+- `backstage-plugin-markdown-docs-likec4` — parses, lays out, and renders fenced `likec4` blocks in the browser. It needs no LikeC4 CLI or build step.
+
+Each package exports a frontend module that registers the addon. Add the modules to the `features` list of your app:
+
+```tsx
+import drawioAddonModule from 'backstage-plugin-markdown-docs-drawio';
+import likec4AddonModule from 'backstage-plugin-markdown-docs-likec4';
+
+export default createApp({
+  features: [
+    catalogPlugin,
+    markdownDocsPlugin,
+    drawioAddonModule,
+    likec4AddonModule,
+  ],
+});
+```
+
+See [Install the optional addon packages](../docs/how-to/install-in-backstage-app.md#install-the-optional-addon-packages) for the copy and dependency steps.
 
 Footnotes (`[^1]` and `[^1]: text`) are part of GitHub Flavored Markdown and
-need no addon. Structurizr DSL has no browser renderer, so it needs the
+need no addon. Heading ids, table of contents, abbreviations, definition lists, underline,
+mark, insert, superscript, subscript, keyboard keys, spoilers, wiki links,
+attribute lists, critic markup, emoji shortcodes, smart symbols, progress bars,
+details blocks, and callout directives also work without an addon. Fenced code
+blocks are highlighted with a built-in highlighter, including titles, line
+numbers, highlighted lines, line wrap, `codehilite`/`linenums` classes, tilde
+fences, and inline `#!lang` highlighting. See the
+[Markdown support reference](../docs/reference/markdown-support.md). Structurizr DSL has no browser renderer, so it needs the
 Structurizr CLI or server; this plugin shows those blocks as normal code.
 
 ### How rendering works
 
 The plugin renders Markdown to sanitized HTML and keeps the `language-*`
-class on fenced code blocks. Each addon finds its blocks by that class and
-replaces them with a rendered element. If a renderer fails, the original code
-block stays visible and the error goes to the browser console.
+class on fenced code blocks. Each addon finds its blocks by that class, hides
+the source block, and adds a rendered element. If a renderer fails, the original
+code block stays visible and the error goes to the browser console.
 
 PlantUML needs a server. The default is `https://www.plantuml.com/plantuml`;
-change `PLANTUML_SERVER` in `addons/PlantUMLAddon.tsx` to use your own.
+change `PLANTUML_SERVER` in `src/addons/PlantUMLAddon.tsx` to use your own.
 
 Registering a custom addon (new frontend system):
 
 ```ts
 import { createFrontendModule } from '@backstage/frontend-plugin-api';
-import { AddonBlueprint } from 'backstage-plugin-markdown-docs/alpha';
+import { AddonBlueprint } from 'backstage-plugin-markdown-docs';
 import { MyAddon } from './MyAddon';
 
 export const myAddonModule = createFrontendModule({
@@ -116,7 +163,7 @@ export const myAddonModule = createFrontendModule({
 Addon components receive `containerRef` (ref to the rendered markdown container)
 and `content` (the current markdown string). `Content`-location addons should
 return `null` and mutate the DOM via `useEffect`. For fenced code blocks, use the
-`useCodeBlocks` helper from `addons/dom.ts`: it finds the block, hides the code,
+`useCodeBlocks` helper from `src/addons/dom.ts`: it finds the block, hides the code,
 and shows the original block again if rendering fails. Heavy renderers are
 loaded with a dynamic `import()` only when their first block appears.
 

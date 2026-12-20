@@ -21,3 +21,6 @@ jobs:
       - run: yarn test:checker
       - run: CI=true yarn test
       - run: yarn tsc
+      - run: yarn playwright install --with-deps chrome
+      - name: run browser tests
+        run: CI=true yarn test:e2e

@@ -1,19 +1,30 @@
 import React, { useEffect } from 'react';
-import 'katex/dist/katex.min.css';
 import { replaceTextMatches, useCodeBlocks } from './dom';
+import { AddonPackageMissingError, type KatexApi } from './optional';
+import { loadKatex } from './optionalModules';
 
-type Katex = typeof import('katex').default;
+let katexPromise: Promise<KatexApi> | undefined;
 
-let katexPromise: Promise<Katex> | undefined;
-
-function loadKatex() {
+function getKatex() {
   if (!katexPromise) {
-    katexPromise = import('katex').then(module => (module.default ?? module) as Katex);
+    katexPromise = loadKatex();
   }
   return katexPromise;
 }
 
 const INLINE_CONTAINERS = 'p, li, td, th, dd, dt, summary';
+const NOTICE_STYLE =
+  'border:1px solid #d32f2f;background:#fdecea;color:#8b0000;border-radius:4px;padding:0.5rem 0.75rem;font-size:0.9em;';
+
+function showInlineMathNotice(container: HTMLElement, message: string) {
+  const notice = document.createElement('div');
+  notice.className = 'markdown-docs-block markdown-docs-addon-missing';
+  notice.dataset.mdMathMissing = 'true';
+  notice.setAttribute('role', 'alert');
+  notice.style.cssText = NOTICE_STYLE;
+  notice.textContent = message;
+  container.appendChild(notice);
+}
 
 export function KaTeXAddon({
   containerRef,
@@ -29,9 +40,12 @@ export function KaTeXAddon({
     ['math', 'katex', 'latex', 'tex'],
     'katex',
     async (code, wrapper) => {
-      const katex = await loadKatex();
+      const katex = await getKatex();
       // Throw on bad math, so the code block comes back instead of a red error.
-      wrapper.innerHTML = katex.renderToString(code, { displayMode: true, throwOnError: true });
+      wrapper.innerHTML = katex.renderToString(code, {
+        displayMode: true,
+        throwOnError: true,
+      });
     },
   );
 
@@ -42,24 +56,55 @@ export function KaTeXAddon({
     let cancelled = false;
 
     (async () => {
-      const katex = await loadKatex();
-      if (cancelled) return;
-
-      // React may reuse nodes across documents: clear old markers.
+      // React may reuse nodes across documents: clear old markers and notices.
       container.querySelectorAll('[data-md-math-inline]').forEach(node => {
         delete (node as HTMLElement).dataset.mdMathInline;
       });
+      container
+        .querySelectorAll('[data-md-math-missing="true"]')
+        .forEach(node => node.remove());
 
-      for (const element of Array.from(container.querySelectorAll(INLINE_CONTAINERS))) {
+      const hosts: HTMLElement[] = [];
+      for (const element of Array.from(
+        container.querySelectorAll(INLINE_CONTAINERS),
+      )) {
         const host = element as HTMLElement;
         if (host.dataset.mdMathInline === 'true') continue;
         if (!/\$[^$\n]+\$/.test(host.textContent || '')) continue;
         // Never touch code blocks or math that is already rendered.
         if (host.querySelector('pre, code, .katex')) continue;
+        hosts.push(host);
+      }
+      // Load KaTeX only when the page has inline math.
+      if (hosts.length === 0) return;
 
+      let katex: KatexApi;
+      try {
+        katex = await getKatex();
+      } catch (error) {
+        if (error instanceof AddonPackageMissingError) {
+          const hasDisplayMath = Array.from(
+            container.querySelectorAll('pre > code'),
+          ).some(code =>
+            /(?:^|\s)language-(math|katex|latex|tex)(?:\s|$)/.test(
+              code.className || '',
+            ),
+          );
+          if (!hasDisplayMath) showInlineMathNotice(container, error.message);
+        }
+        // eslint-disable-next-line no-console
+        console.warn('[markdown-docs] katex could not load', error);
+        return;
+      }
+      if (cancelled) return;
+
+      for (const host of hosts) {
         replaceTextMatches(host, /\$([^$\n]+)\$/g, match => {
           const span = document.createElement('span');
-          span.innerHTML = katex.renderToString(match[1], { displayMode: false, throwOnError: false });
+          span.innerHTML = katex.renderToString(match[1], {
+            displayMode: false,
+            throwOnError: false,
+          });
           const fragment = document.createDocumentFragment();
           fragment.appendChild(span);
           return fragment;

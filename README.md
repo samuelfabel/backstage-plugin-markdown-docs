@@ -1,0 +1,79 @@
+# backstage-plugin-markdown-docs
+
+**backstage-plugin-markdown-docs shows Markdown documentation directly in a Backstage entity page, without MkDocs, Docker, or a static site build.**
+
+**It reads Markdown and MDX files from a local folder or a source repository and shows them in a Documentation tab.** The tab lists all Markdown files and renders the selected file as sanitized HTML. Built-in addons add diagrams, math, charts, admonitions, copy buttons, and other block renderers.
+
+**The plugin meets the need for docs that live beside the code and update without a publishing pipeline.** It reuses the `backstage.io/techdocs-ref` annotation by default, or you can point an entity at a folder or file with `markdown-docs/source`. The tab path is `markdown-docs`, so it can run next to TechDocs.
+
+**It is useful for Backstage teams that keep technical documentation in Git and want a small, direct viewer inside the catalog.** Teams can add more addons or write custom ones without changing the Markdown renderer.
+
+## What the plugin does
+
+- Shows a **Documentation** tab on catalog entities at path `markdown-docs`.
+- Lists the `.md` and `.mdx` files in a local folder, a single file, a remote tree, or a remote file.
+- Resolves the source from `markdown-docs/source`, `backstage.io/techdocs-ref`, or `backstage.io/source-location`.
+- Renders GitHub Flavored Markdown, tables, task lists, footnotes, raw HTML (sanitized), and fenced code blocks.
+- Adds Markdown syntax extensions without an addon: frontmatter, heading ids, table of contents, abbreviations, definition lists, underline, highlight, insert, superscript, subscript, keyboard keys, spoilers, wiki links, attribute lists, critic markup, emoji shortcodes, smart symbols, progress bars, details blocks, and callout directives.
+- Highlights fenced code blocks with a built-in highlighter: language classes, code titles, line numbers, highlighted lines, line wrap, `codehilite` and `linenums` classes, tilde fences, and inline highlighting with `#!lang`.
+- Renders fenced blocks with built-in addons: Mermaid, PlantUML, D2, Graphviz, Vega and Vega-Lite, KaTeX math, MkDocs and GitHub admonitions, Markmap mind maps, DBML tables, and MDX.
+- Adds draw.io and LikeC4 blocks through two separate addon packages. Both render in the browser without a static draw.io viewer script or a LikeC4 build step.
+- Renders inline math with `$...$`.
+- Adds a copy button to code blocks and a toolbar button that changes the text size from 100% to 150%.
+- Loads addon renderer libraries only when their block appears, and keeps working when a library is missing.
+- Accepts custom addons as extensions of the `markdown-docs` frontend plugin.
+
+## Repository layout
+
+| Path                   | Description                                                            |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `plugin/frontend`      | Frontend plugin package `backstage-plugin-markdown-docs`               |
+| `plugin/backend`       | Backend plugin package `backstage-plugin-markdown-docs-backend`        |
+| `plugin/addons/drawio` | Optional draw.io addon package `backstage-plugin-markdown-docs-drawio` |
+| `plugin/addons/likec4` | Optional LikeC4 addon package `backstage-plugin-markdown-docs-likec4`  |
+| `plugin/example`       | Demo entity and sample Markdown files                                  |
+| `example-app`          | Backstage app already set up with the plugins and addons               |
+| `docs`                 | Product documentation for the plugin                                   |
+
+## Documentation
+
+- [Documentation index](docs/README.md)
+
+### Tutorials
+
+- [See the Documentation tab in the example app](docs/tutorials/getting-started.md)
+
+### How-to guides
+
+- [Install the plugin in a Backstage app](docs/how-to/install-in-backstage-app.md)
+- [Choose the documentation source for an entity](docs/how-to/choose-documentation-source.md)
+- [Add diagrams and charts to Markdown](docs/how-to/use-diagrams-and-charts.md)
+- [Add math with KaTeX](docs/how-to/use-math.md)
+- [Add admonitions and MDX blocks](docs/how-to/use-admonitions-and-mdx.md)
+- [Use the copy button and text size controls](docs/how-to/use-copy-code-and-text-size.md)
+- [Create a custom addon](docs/how-to/create-a-custom-addon.md)
+- [Develop and test the plugin locally](docs/how-to/develop-and-test-locally.md)
+
+### Reference
+
+- [Entity annotations](docs/reference/entity-annotations.md)
+- [Built-in addons](docs/reference/addons.md)
+- [Markdown support](docs/reference/markdown-support.md)
+- [HTTP API](docs/reference/http-api.md)
+- [Frontend API](docs/reference/frontend-api.md)
+
+### Explanation
+
+- [Architecture and TechDocs comparison](docs/explanation/architecture.md)
+
+## Quick start
+
+The `example-app` folder is the fastest way to try the plugin. It pins Yarn 4 and contains the demo entity and sample docs.
+
+```sh
+cd example-app
+yarn install
+yarn start
+```
+
+Open `http://localhost:3000`, sign in as a guest, open the `markdown-docs-demo` component, and select the **Documentation** tab. For the full walkthrough, see the [getting started tutorial](docs/tutorials/getting-started.md).
