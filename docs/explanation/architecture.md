@@ -1,0 +1,110 @@
+# Architecture and TechDocs comparison
+
+This page explains how the plugin works and when to use it instead of TechDocs.
+
+## Parts of the plugin
+
+The repository contains two Backstage plugins and two optional addon packages:
+
+| Part            | Package                                  | Role                                                                  |
+| --------------- | ---------------------------------------- | --------------------------------------------------------------------- |
+| Frontend plugin | `backstage-plugin-markdown-docs`         | Adds the Documentation tab, loads files, renders Markdown and blocks. |
+| Backend plugin  | `backstage-plugin-markdown-docs-backend` | Finds the source for an entity, lists files, and reads file content.  |
+| draw.io addon   | `backstage-plugin-markdown-docs-drawio`  | Renders fenced `drawio` blocks with maxGraph.                         |
+| LikeC4 addon    | `backstage-plugin-markdown-docs-likec4`  | Parses and renders fenced `likec4` blocks in the browser.             |
+
+The demo entity in `plugin/example` and the app in `example-app` show both parts in use.
+
+## Request flow
+
+```text
+Browser
+  Documentation tab (markdown-docs page)
+        |
+        | GET /api/markdown-docs/tree?entityRef=...
+        | GET /api/markdown-docs/content?entityRef=...&path=...
+        v
+Backend plugin
+  Catalog client -> entity annotations -> source URL
+        |
+        | local path, or Backstage URL reader for remote sources
+        v
+Source files (.md, .mdx)
+```
+
+1. The user opens the **Documentation** tab of an entity. The route path is `markdown-docs`.
+2. The frontend asks the backend for the file list.
+3. The backend reads the entity from the catalog and resolves the source URL from the annotations. It lists local files or reads a remote tree.
+4. The frontend selects `README.md` when it exists, or the first file in sorted order.
+5. The frontend asks the backend for the file text. The backend reads the local file or the remote file and returns `text/markdown`.
+6. The frontend converts the Markdown to sanitized HTML. Built-in addons then find their blocks by language class and replace them with rendered output.
+
+The frontend keeps the file list and the selected file in page state. The backend reads the source on each request and keeps no copy.
+
+## Rendering pipeline
+
+The Markdown body uses `unified`:
+
+1. `remark-parse` reads the Markdown text.
+2. `remark-gfm` adds tables, task lists, strikethrough, and footnotes.
+3. `remark-rehype` converts the tree to HTML.
+4. `rehype-raw` parses raw HTML.
+5. `rehype-sanitize` removes unsafe HTML and keeps `className` on `code` and `span`.
+6. `rehype-stringify` writes the HTML string.
+
+The page sets the HTML in the Markdown container. Addons run as React components that receive that container and the Markdown text.
+
+## Addon model
+
+Addons are extensions of the `markdown-docs` frontend plugin. They use the new frontend system and the `AddonBlueprint`. Each addon has a location:
+
+- **Content** addons render blocks inside the Markdown container. They look for fenced code blocks, hide the source block, and add output after it.
+- **Settings** addons render controls in the toolbar.
+
+Built-in addons register with the same blueprint that custom addons use. A custom addon needs no change to the Markdown renderer or the backend. The draw.io and LikeC4 addons use the same blueprint from separate packages. Their frontend modules attach to the `markdown-docs` plugin, and their renderer libraries are normal dependencies of those packages.
+
+Renderer libraries for the built-in addons are optional peer dependencies. The plugin imports each renderer with a weak dynamic import when its first block appears. When the package is missing, the build still succeeds, the source block stays visible, and the addon shows an install notice.
+
+The draw.io addon uses `@maxgraph/core` to draw draw.io XML in the browser. It does not load the draw.io viewer static script. The LikeC4 addon uses `@likec4/language-services` to parse the DSL and compute the Graphviz layout in the browser, then `@likec4/diagram` to show the view. Neither addon needs a docs build step.
+
+## Markdown and MDX
+
+The plugin reads both `.md` and `.mdx` files as text. The Markdown body renders the text with the `remark` pipeline above.
+
+The MDX addon compiles only the content inside a fenced `mdx` block. The rest of the file goes through the normal Markdown pipeline. This keeps MDX compilation opt-in for each block.
+
+## Compare with TechDocs
+
+| Topic             | markdown-docs                                                                             | TechDocs                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Output            | Rendered in the browser from Markdown text                                                | Static site generated by MkDocs and served as an artifact |
+| Build pipeline    | None for the docs content                                                                 | Needs a docs build step and a publisher                   |
+| Source location   | Local path, single file, or remote tree URL                                               | Git repository location, usually through `techdocs-ref`   |
+| Tab path          | `markdown-docs`                                                                           | `docs`                                                    |
+| Configuration     | One annotation                                                                            | `mkdocs.yml`, `app-config.yaml`, and a publisher          |
+| Navigation        | List of `.md` and `.mdx` files                                                            | MkDocs navigation and theme                               |
+| Markdown features | GitHub Flavored Markdown, raw HTML, and built-in addons                                   | MkDocs Markdown extensions and Python plugins             |
+| Diagrams and math | Browser addons: Mermaid, PlantUML, D2, Graphviz, Vega, KaTeX, draw.io, LikeC4, and others | MkDocs plugins that run during the docs build             |
+| Search            | None in the page                                                                          | MkDocs search plugin                                      |
+| Extra runtime     | None beyond the Backstage app                                                             | Built docs and the TechDocs reader                        |
+
+## When to use markdown-docs
+
+Use markdown-docs when:
+
+- The docs already live in Markdown files beside the code.
+- You want to avoid a docs build and publish pipeline.
+- The documentation fits in one level of files with simple navigation.
+- You want to show diagrams, math, or small interactive blocks from the browser.
+- You want to reuse an existing `backstage.io/techdocs-ref` annotation without a MkDocs setup.
+
+Use TechDocs when you need the full MkDocs feature set, such as a custom theme, MkDocs plugins, search, or a versioned docs site.
+
+Both plugins can run in the same Backstage app because their tab paths differ: `docs` for TechDocs and `markdown-docs` for this plugin.
+
+## Related pages
+
+- [HTTP API reference](../reference/http-api.md)
+- [Frontend API reference](../reference/frontend-api.md)
+- [Entity annotations reference](../reference/entity-annotations.md)
+- [Built-in addons reference](../reference/addons.md)

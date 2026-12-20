@@ -1,5 +1,6 @@
 import React from 'react';
 import { useCodeBlocks } from './dom';
+import { loadD2 } from './optionalModules';
 
 export function D2Addon({
   containerRef,
@@ -9,7 +10,7 @@ export function D2Addon({
   content?: string;
 }) {
   useCodeBlocks(containerRef, content, ['d2'], 'd2', async (code, wrapper) => {
-    const { D2 } = await import('@d2lang/d2');
+    const D2 = await loadD2();
     const d2 = new D2();
     try {
       const svg = await d2.renderSVG(code);

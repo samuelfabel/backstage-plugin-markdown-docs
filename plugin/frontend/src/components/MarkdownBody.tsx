@@ -7,6 +7,10 @@ import remarkRehype from 'remark-rehype';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 import rehypeStringify from 'rehype-stringify';
+import {
+  prepareMarkdown,
+  rehypeMarkdownExtensions,
+} from './markdownExtensions';
 
 /**
  * Renders Markdown to sanitized HTML.
@@ -52,6 +56,154 @@ const useStyles = makeStyles(
         borderLeft: `4px solid ${theme.palette.border}`,
         color: theme.palette.textSubtle,
       },
+      '& mark': {
+        backgroundColor: theme.palette.type === 'dark' ? '#5c4b00' : '#fff8c5',
+        color: 'inherit',
+        padding: '0 2px',
+      },
+      '& ins, & .underline': {
+        textDecoration: 'underline',
+      },
+      '& abbr[title]': {
+        textDecoration: 'underline dotted',
+        cursor: 'help',
+      },
+      '& kbd': {
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        fontSize: '0.85em',
+        border: `1px solid ${theme.palette.border}`,
+        borderRadius: 3,
+        padding: '1px 4px',
+        backgroundColor: theme.palette.background.paper,
+      },
+      '& dl.markdown-docs-def dt': {
+        fontWeight: 600,
+      },
+      '& dl.markdown-docs-def dd': {
+        marginLeft: theme.spacing(2),
+      },
+      '& .markdown-docs-spoiler': {
+        backgroundColor: theme.palette.type === 'dark' ? '#444' : '#222',
+        color: 'transparent',
+        borderRadius: 2,
+        padding: '0 2px',
+        cursor: 'pointer',
+        '&:hover': {
+          color: theme.palette.text.primary,
+          backgroundColor: theme.palette.type === 'dark' ? '#555' : '#ddd',
+        },
+      },
+      '& .markdown-docs-toc': {
+        border: `1px solid ${theme.palette.border}`,
+        borderRadius: 4,
+        padding: theme.spacing(1),
+        margin: theme.spacing(1, 0),
+        '& ul': {
+          margin: 0,
+          paddingLeft: theme.spacing(2),
+          listStyle: 'none',
+        },
+      },
+      '& .markdown-docs-progress': {
+        display: 'flex',
+        alignItems: 'center',
+        gap: theme.spacing(1),
+        margin: theme.spacing(0.5, 0),
+      },
+      '& .markdown-docs-progress progress': {
+        width: '100%',
+      },
+      '& .markdown-docs-critic-comment': {
+        color: theme.palette.textSubtle,
+        fontStyle: 'italic',
+      },
+      '& .markdown-docs-code-block': {
+        margin: theme.spacing(1, 0),
+      },
+      '& .markdown-docs-code-title': {
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        fontSize: '0.8em',
+        padding: theme.spacing(0.5, 1),
+        border: `1px solid ${theme.palette.border}`,
+        borderBottom: 'none',
+        borderTopLeftRadius: 4,
+        borderTopRightRadius: 4,
+        backgroundColor: theme.palette.type === 'dark' ? '#22252b' : '#eaeef2',
+      },
+      '& .markdown-docs-code-block > pre': {
+        marginTop: 0,
+        borderTopLeftRadius: 0,
+        borderTopRightRadius: 0,
+      },
+      '& .markdown-docs-code-line': {
+        display: 'block',
+        minHeight: '1.4em',
+      },
+      '& .markdown-docs-code-line.hl': {
+        backgroundColor:
+          theme.palette.type === 'dark' ? 'rgba(187,128,9,0.25)' : '#fff8c5',
+      },
+      '& pre.linenos code, & pre.linenums code': {
+        counterReset: 'markdown-docs-line',
+      },
+      '& pre.linenos .markdown-docs-code-line, & pre.linenums .markdown-docs-code-line':
+        {
+          counterIncrement: 'markdown-docs-line',
+          position: 'relative',
+          paddingLeft: '2.5em',
+        },
+      '& pre.linenos .markdown-docs-code-line::before, & pre.linenums .markdown-docs-code-line::before':
+        {
+          content: 'counter(markdown-docs-line)',
+          position: 'absolute',
+          left: 0,
+          width: '1.8em',
+          textAlign: 'right',
+          color: theme.palette.textSubtle,
+          userSelect: 'none',
+        },
+      '& pre.linewrap, & pre.linewrap code': {
+        whiteSpace: 'pre-wrap',
+        overflowWrap: 'anywhere',
+      },
+      '& .hljs-comment': {
+        color: theme.palette.type === 'dark' ? '#8b949e' : '#6e7781',
+        fontStyle: 'italic',
+      },
+      '& .hljs-keyword': {
+        color: theme.palette.type === 'dark' ? '#ff7b72' : '#cf222e',
+      },
+      '& .hljs-string': {
+        color: theme.palette.type === 'dark' ? '#a5d6ff' : '#0a3069',
+      },
+      '& .hljs-number, & .hljs-literal': {
+        color: theme.palette.type === 'dark' ? '#79c0ff' : '#0550ae',
+      },
+      '& .hljs-title': {
+        color: theme.palette.type === 'dark' ? '#d2a8ff' : '#8250df',
+      },
+      '& .hljs-built_in': {
+        color: theme.palette.type === 'dark' ? '#ffa657' : '#953800',
+      },
+      '& .hljs-attr, & .hljs-variable': {
+        color: theme.palette.type === 'dark' ? '#79c0ff' : '#0550ae',
+      },
+      '& .hljs-tag': {
+        color: theme.palette.type === 'dark' ? '#7ee787' : '#116329',
+      },
+      '& .hljs-meta': {
+        color: theme.palette.type === 'dark' ? '#8b949e' : '#57606a',
+      },
+      '& .hljs-addition': {
+        color: theme.palette.type === 'dark' ? '#aff5b4' : '#116329',
+        backgroundColor:
+          theme.palette.type === 'dark' ? 'rgba(46,160,67,0.25)' : '#dafbe1',
+      },
+      '& .hljs-deletion': {
+        color: theme.palette.type === 'dark' ? '#ffdcd7' : '#82071e',
+        backgroundColor:
+          theme.palette.type === 'dark' ? 'rgba(248,81,73,0.25)' : '#ffebe9',
+      },
     },
   }),
   { name: 'MarkdownDocsBody' },
@@ -59,11 +211,14 @@ const useStyles = makeStyles(
 
 const schema = {
   ...defaultSchema,
+  // Keep heading ids stable, so table-of-contents links and anchor links work.
+  clobberPrefix: '',
+  tagNames: [...(defaultSchema.tagNames ?? []), 'u', 'progress'],
   attributes: {
     ...defaultSchema.attributes,
-    // Keep the language class so addons can find fenced code blocks.
-    code: [...(defaultSchema.attributes?.code ?? []), ['className']],
-    span: [...(defaultSchema.attributes?.span ?? []), ['className']],
+    // Keep class names for code highlighting, addons and extension styles.
+    '*': [...(defaultSchema.attributes?.['*'] ?? []), 'className'],
+    progress: ['value', 'max'],
   },
 };
 
@@ -72,13 +227,24 @@ const processor = unified()
   .use(remarkGfm)
   .use(remarkRehype, { allowDangerousHtml: true })
   .use(rehypeRaw)
-  .use(rehypeSanitize, schema as any)
+  .use(rehypeMarkdownExtensions)
+  .use(rehypeSanitize as any, schema as any)
   .use(rehypeStringify);
 
 export function MarkdownBody({ content }: { content: string }) {
   const classes = useStyles();
-  const html = useMemo(() => String(processor.processSync(content)), [content]);
-  return <div className={classes.root} dangerouslySetInnerHTML={{ __html: html }} />;
+  const html = useMemo(() => {
+    const prepared = prepareMarkdown(content);
+    return String(
+      processor.processSync({
+        value: prepared.markdown,
+        data: prepared.data as any,
+      }),
+    );
+  }, [content]);
+  return (
+    <div className={classes.root} dangerouslySetInnerHTML={{ __html: html }} />
+  );
 }
 
 export default MarkdownBody;

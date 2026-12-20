@@ -1,5 +1,9 @@
 # Check the Documentation tab in a Backstage app
 
+For the full product documentation, see [`docs/README.md`](../../docs/README.md).
+For a shorter guided walkthrough of the app in this repository, see the
+[getting started tutorial](../../docs/tutorials/getting-started.md).
+
 This folder has what you need to try the plugin in a real app:
 
 - `catalog-info.yaml` — a demo entity with `markdown-docs/source`.
@@ -15,8 +19,9 @@ when Yarn is missing; install it first (for example `npm i -g yarn`).
 ## The app in this repository
 
 The folder `example-app/` is this app, already set up and ready to run. It has
-Backstage 1.57, both plugins, the demo entity, the import line from step 4 and
-the `/api` proxy entry from the notes below. Its entity points at this folder's
+Backstage 1.57, both plugins, both optional addon packages (draw.io and LikeC4),
+the demo entity, the import lines from step 4 and the `/api` proxy entry from
+the notes below. Its entity points at this folder's
 `docs/` with the relative annotation `../../../plugin/example/docs`, so nothing
 depends on `/tmp`.
 
@@ -26,8 +31,9 @@ yarn install
 yarn start
 ```
 
-The app runs copies of `plugin/frontend` and `plugin/backend` in
-`example-app/plugins/`. A copy can go stale. `yarn start`, `yarn tsc`,
+The app runs copies of `plugin/frontend`, `plugin/backend`,
+`plugin/addons/drawio`, and `plugin/addons/likec4` in `example-app/plugins/`.
+A copy can go stale. `yarn start`, `yarn tsc`,
 `yarn build:all`, `yarn build:backend`, `yarn build-image`, `yarn test`,
 `yarn test:all`, `yarn test:e2e`, `yarn lint` and `yarn lint:all` stop with a
 list of the differences when a copy does not match this repo. Run `yarn sync:plugins` in
@@ -62,6 +68,23 @@ rm -f plugins/markdown-docs/package-lock.json plugins/markdown-docs-backend/pack
 
 The `rm` lines remove build output and lockfiles from this repo. The app must
 not use them.
+
+The demo docs also have draw.io and LikeC4 blocks. To show them, copy the
+two addon packages too and register their modules:
+
+```sh
+cp -r <repo>/plugin/addons/drawio plugins/markdown-docs-drawio
+cp -r <repo>/plugin/addons/likec4 plugins/markdown-docs-likec4
+rm -rf plugins/markdown-docs-drawio/node_modules plugins/markdown-docs-drawio/dist
+rm -rf plugins/markdown-docs-likec4/node_modules plugins/markdown-docs-likec4/dist
+```
+
+Add `"backstage-plugin-markdown-docs-drawio": "workspace:*"` and
+`"backstage-plugin-markdown-docs-likec4": "workspace:*"` to
+`packages/app/package.json`, import the two modules, and add them to
+`features` as described in
+[Install the optional addon packages](../../docs/how-to/install-in-backstage-app.md#install-the-optional-addon-packages).
+Without these packages, the draw.io and LikeC4 blocks stay as code.
 
 ## 3. Make the app use the plugins
 

@@ -1,11 +1,13 @@
 import React from 'react';
 import { useCodeBlocks } from './dom';
+import type { VizApi } from './optional';
+import { loadViz } from './optionalModules';
 
-let vizPromise: Promise<any> | undefined;
+let vizPromise: Promise<VizApi> | undefined;
 
 function getViz() {
   if (!vizPromise) {
-    vizPromise = import('@viz-js/viz').then(module => module.instance());
+    vizPromise = loadViz();
   }
   return vizPromise;
 }
@@ -17,11 +19,17 @@ export function GraphvizAddon({
   containerRef?: React.RefObject<HTMLElement>;
   content?: string;
 }) {
-  useCodeBlocks(containerRef, content, ['dot', 'graphviz'], 'graphviz', async (code, wrapper) => {
-    const viz = await getViz();
-    const svg = viz.renderSVGElement(code);
-    if (wrapper.isConnected) wrapper.appendChild(svg);
-  });
+  useCodeBlocks(
+    containerRef,
+    content,
+    ['dot', 'graphviz'],
+    'graphviz',
+    async (code, wrapper) => {
+      const viz = await getViz();
+      const svg = viz.renderSVGElement(code);
+      if (wrapper.isConnected) wrapper.appendChild(svg);
+    },
+  );
 
   return null;
 }

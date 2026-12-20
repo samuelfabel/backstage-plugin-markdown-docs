@@ -51,6 +51,19 @@ Table {
 }
 ```
 
+## draw.io
+
+```drawio
+<mxGraphModel><root><mxCell id="0"
+```
+
+## LikeC4
+
+```likec4
+model {
+  user = actor 'User'
+```
+
 ## Markmap
 
 Markmap accepts almost any text. This block has no text, so the map would be
