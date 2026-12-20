@@ -4,6 +4,12 @@ One broken block for each addon. Each addon should show the code block again,
 write a `[markdown-docs] … could not render a block` warning to the browser
 console, and leave nothing else on the page.
 
+## AdditionalDiagrams
+
+```gantt
+this is not ::: valid
+```
+
 ## Mermaid
 
 ```mermaid

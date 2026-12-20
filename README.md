@@ -16,7 +16,9 @@
 - Renders GitHub Flavored Markdown, tables, task lists, footnotes, raw HTML (sanitized), and fenced code blocks.
 - Adds Markdown syntax extensions without an addon: frontmatter, heading ids, table of contents, abbreviations, definition lists, underline, highlight, insert, superscript, subscript, keyboard keys, spoilers, wiki links, attribute lists, critic markup, emoji shortcodes, smart symbols, progress bars, details blocks, and callout directives.
 - Highlights fenced code blocks with a built-in highlighter: language classes, code titles, line numbers, highlighted lines, line wrap, `codehilite` and `linenums` classes, tilde fences, and inline highlighting with `#!lang`.
-- Renders fenced blocks with built-in addons: Mermaid, PlantUML, D2, Graphviz, Vega and Vega-Lite, KaTeX math, MkDocs and GitHub admonitions, Markmap mind maps, DBML tables, and MDX.
+- Highlights R, Julia, MATLAB, diff, and terminal blocks through the CodeLanguages and DiffTerminal addons.
+- Includes files from the documentation source with `--8<-- "path"` as highlighted code blocks. Paths are relative to the Markdown file or start at the source root with `/`; traversal, missing files, binary files, and files above 256 KB show a visible error.
+- Renders fenced blocks with built-in addons: Mermaid, additional Gantt/class/sequence diagrams, PlantUML, D2, Graphviz, Vega and Vega-Lite, KaTeX math, chemical formulas and matrices, theorem/proof/algorithm blocks, MkDocs and GitHub admonitions, Markmap mind maps, DBML tables, and MDX.
 - Adds draw.io and LikeC4 blocks through two separate addon packages. Both render in the browser without a static draw.io viewer script or a LikeC4 build step.
 - Renders inline math with `$...$`.
 - Adds a copy button to code blocks and a toolbar button that changes the text size from 100% to 150%.

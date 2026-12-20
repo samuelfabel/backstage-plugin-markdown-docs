@@ -86,7 +86,12 @@ full package list.
 Built-in addons:
 
 - `Mermaid` (Content) — renders fenced `mermaid` code blocks as diagrams. Needs `mermaid`.
+- `AdditionalDiagrams` (Content) — renders fenced `gantt`, `class`, `sequence` blocks as Gantt, class, and sequence diagrams with Mermaid. Needs `mermaid`.
 - `KaTeX` (Content) — renders fenced `math`, `katex`, `latex`, `tex` and inline `$...$` math. Needs `katex`.
+- `ChemistryMatrix` (Content) — renders fenced `chem`, `chemistry`, `mhchem`, `matrix`, `matrices` blocks with KaTeX and `mhchem`. Needs `katex`.
+- `TheoremProofAlgorithm` (Content) — renders fenced `theorem`, `teorema`, `proof`, `prova`, `algorithm`, `algoritmo` blocks with KaTeX math. Needs `katex`.
+- `CodeLanguages` (Content) — highlights fenced `r`, `julia`, `jl`, `matlab` blocks and inline `#!lang` code. Needs no extra package.
+- `DiffTerminal` (Content) — highlights fenced diff and terminal blocks. Needs no extra package.
 - `PlantUML` (Content) — renders fenced `plantuml`, `puml` blocks with a PlantUML server. Needs `plantuml-encoder`.
 - `D2` (Content) — renders fenced `d2` blocks. Needs `@d2lang/d2`.
 - `Graphviz` (Content) — renders fenced `dot`, `graphviz` blocks. Needs `@viz-js/viz`.
@@ -128,7 +133,12 @@ attribute lists, critic markup, emoji shortcodes, smart symbols, progress bars,
 details blocks, and callout directives also work without an addon. Fenced code
 blocks are highlighted with a built-in highlighter, including titles, line
 numbers, highlighted lines, line wrap, `codehilite`/`linenums` classes, tilde
-fences, and inline `#!lang` highlighting. See the
+fences, and inline `#!lang` highlighting. Files from the documentation source
+can be included with `--8<-- "path"` on its own line. The backend expands the
+directive to a highlighted code block before rendering. Relative paths resolve
+from the Markdown file, a leading `/` resolves from the source root, and path
+traversal, missing files, binary files, and files above 256 KB show an error
+box. See the
 [Markdown support reference](../docs/reference/markdown-support.md). Structurizr DSL has no browser renderer, so it needs the
 Structurizr CLI or server; this plugin shows those blocks as normal code.
 
@@ -172,4 +182,4 @@ Available locations: `Content` (mutate rendered markdown) and `Settings` (toolba
 ## Endpoints
 
 - `GET /api/markdown-docs/tree?entityRef=...` → `{ files: string[] }`
-- `GET /api/markdown-docs/content?entityRef=...&path=...` → Markdown text
+- `GET /api/markdown-docs/content?entityRef=...&path=...` → Markdown text, with snippet directives expanded

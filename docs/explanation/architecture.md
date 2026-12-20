@@ -36,7 +36,7 @@ Source files (.md, .mdx)
 2. The frontend asks the backend for the file list.
 3. The backend reads the entity from the catalog and resolves the source URL from the annotations. It lists local files or reads a remote tree.
 4. The frontend selects `README.md` when it exists, or the first file in sorted order.
-5. The frontend asks the backend for the file text. The backend reads the local file or the remote file and returns `text/markdown`.
+5. The frontend asks the backend for the file text. The backend reads the local file or the remote file. It replaces each `--8<-- "path"` snippet directive with a fenced code block, then returns `text/markdown`. A bad snippet becomes an error box in the text.
 6. The frontend converts the Markdown to sanitized HTML. Built-in addons then find their blocks by language class and replace them with rendered output.
 
 The frontend keeps the file list and the selected file in page state. The backend reads the source on each request and keeps no copy.
@@ -72,6 +72,8 @@ The draw.io addon uses `@maxgraph/core` to draw draw.io XML in the browser. It d
 The plugin reads both `.md` and `.mdx` files as text. The Markdown body renders the text with the `remark` pipeline above.
 
 The MDX addon compiles only the content inside a fenced `mdx` block. The rest of the file goes through the normal Markdown pipeline. This keeps MDX compilation opt-in for each block.
+
+File snippets use the same renderer. The backend replaces each `--8<-- "path"` line with a normal fenced code block, with the fence language taken from the file extension. The existing highlighter and code block addons then handle it. Included text always stays as code, so an included Markdown file is not parsed and directives inside it do not run. This prevents recursion.
 
 ## Compare with TechDocs
 

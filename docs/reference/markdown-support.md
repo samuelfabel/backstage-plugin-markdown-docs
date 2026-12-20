@@ -48,7 +48,7 @@ Unsafe HTML is removed by the sanitizer. Do not rely on inline scripts, embedded
 
 Fenced code blocks use backticks or tildes (```js, ~~~python). The renderer keeps the `language-\*`class on the`code` element. Each Content addon finds its blocks by that class.
 
-- Known addon languages become rendered diagrams, math, or other output.
+- Known addon languages become rendered diagrams, math, or other output. The AdditionalDiagrams addon renders `gantt` and `gantt-chart` blocks, `class`, `class-diagram`, and `classdiagram` blocks, and `sequence`, `sequence-diagram`, and `sequencediagram` blocks with Mermaid.
 - Unknown languages stay as normal code blocks.
 - Structurizr DSL stays as a normal code block because the plugin has no browser renderer for it.
 - The CopyCode addon adds a copy button to visible code blocks.
@@ -58,12 +58,12 @@ Fenced code blocks use backticks or tildes (```js, ~~~python). The renderer keep
 A built-in highlighter marks up common languages with `hljs-*` classes. It has no extra package and no build step. Supported language names include:
 
 - JavaScript and TypeScript (`js`, `javascript`, `jsx`, `mjs`, `cjs`, `ts`, `typescript`, `tsx`).
-- Python (`python`, `py`), shell (`bash`, `sh`, `shell`, `zsh`, `console`).
+- Python (`python`, `py`).
 - HTML and XML (`html`, `xml`, `svg`, `vue`), CSS (`css`, `scss`, `sass`, `less`).
-- JSON, YAML (`yaml`, `yml`), SQL, diff (`diff`, `patch`).
+- JSON, YAML (`yaml`, `yml`), and SQL.
 - Other C-like languages: Java, C, C++, C#, Go, Rust, Swift, Kotlin, PHP, Scala, Dart, and Groovy.
 
-A language without highlighting rules stays as plain text. The content is always escaped, so HTML inside a code block can never become page markup. Unknown languages keep the same title, line number, and line highlight options.
+A language without highlighting rules stays as plain text. The CodeLanguages addon adds highlighting for R (`r`), Julia (`julia`, `jl`), and MATLAB (`matlab`). The DiffTerminal addon adds highlighting for diff (`diff`, `patch`) and terminal (`terminal`, `shell`, `bash`, `sh`, `zsh`, `console`, `shellsession`) blocks. The content is always escaped, so HTML inside a code block can never become page markup. Unknown languages keep the same title, line number, and line highlight options.
 
 Options use the `pymdownx.highlight` and `superfences` style in the fence info string:
 
@@ -98,9 +98,35 @@ Inline `#!js const a = 1` is highlighted.
 
 A plain inline code span without `#!` stays plain.
 
+## Include files (snippets)
+
+A line with `--8<-- "path"` includes the content of a file from the documentation source. The file content becomes a fenced code block, so the existing highlighter adds colors based on the file extension.
+
+```markdown
+--8<-- "snippet-example.ts"
+```
+
+Path resolution rules:
+
+- A path without a leading `/` resolves from the folder of the Markdown file that contains the directive. For example, in `guides/setup.md`, `--8<-- "code.ts"` reads `guides/code.ts`.
+- A path with a leading `/` resolves from the documentation source root. For example, `--8<-- "/shared/values.ts"` reads `shared/values.ts` from the source root.
+- The documentation source root is the folder from `markdown-docs/source`, the source tree for a remote repository, or the folder of a single local Markdown file. A leading `/` never points to the filesystem root.
+- A path that leaves the source root is rejected. This includes `..` traversal and symbolic links that point outside the folder.
+
+Limits and errors:
+
+- Each included file can be at most 256 KB.
+- Only text files are allowed. Binary files and files that are too large show an error box in the page.
+- A missing file, an invalid path, or an unsupported source shows an error box in the page. The rest of the document still renders.
+- The included text always stays as a code block. A Markdown file is not rendered as Markdown and snippet directives inside an included file do not run, so includes cannot recurse.
+- A directive inside a normal fenced code block is ignored, so you can show the syntax in examples.
+- Snippets need a documentation folder or a file tree. A single remote Markdown file cannot include snippets.
+
+The backend expands the directives in `GET /api/markdown-docs/content` before the Markdown renderer runs. The page uses the same highlighter, CopyCode addon, and code block styles as a normal fenced block.
+
 ## Math
 
-Display math uses a fenced block with `math`, `katex`, `latex`, or `tex`. Inline math uses `$...$`. Details are in [Add math with KaTeX](../how-to/use-math.md) and the [built-in addons reference](addons.md).
+Display math uses a fenced block with `math`, `katex`, `latex`, or `tex`. Inline math uses `$...$`. The ChemistryMatrix addon adds `chem`, `chemistry`, and `mhchem` blocks for chemical formulas, and `matrix` and `matrices` blocks for matrices. It uses `katex` and its `mhchem` extension. The TheoremProofAlgorithm addon adds `theorem`, `teorema`, `proof`, `prova`, `algorithm`, and `algoritmo` blocks with inline and display math. Details are in [Add math with KaTeX](../how-to/use-math.md) and the [built-in addons reference](addons.md).
 
 ## Admonitions and MDX
 
@@ -142,7 +168,7 @@ Inline syntax does not run inside code spans, fenced code blocks, HTML tags, lin
 These items from the MkDocs, pymdownx, and Markdown extension list still need work:
 
 - Code annotations, code folding, and code groups.
-- Embedded content and includes (`snippets`, transclusion, `pymdownx.b64`, `pymdownx.pathconverter`, `pymdownx.striphtml`).
+- Embedded content and includes with filters (`pymdownx.b64`, `pymdownx.pathconverter`, `pymdownx.striphtml`) and full transclusion of Markdown content. Plain file snippets with `--8<-- "path"` are supported; see [Include files (snippets)](#include-files-snippets).
 - Tab blocks and other block directives (`pymdownx.blocks.tab`, `pymdownx.blocks.caption`, `pymdownx.blocks.html`, cards, badges, buttons, interactive checklists).
 - Citations, bibliography, cross references, endnotes, phonetic ruby, bidirectional text control, and auto direction.
 - `pymdownx.smartsymbols` ordinal replacements, `pymdownx.magiclink` repository references, `pymdownx.escapeall`, `pymdownx.betterem`, `md_in_html`, `nl2br`, and alphabetical or Roman fancy lists.

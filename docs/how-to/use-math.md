@@ -42,11 +42,53 @@ Inline math runs inside paragraphs, list items, table cells, definition lists, a
 
 Inline math uses `throwOnError: false`. An invalid inline formula renders with KaTeX's error output instead of restoring the text.
 
+## Write chemical formulas and matrices
+
+The ChemistryMatrix addon uses the same `katex` package. It adds chemical formula and matrix blocks:
+
+````markdown
+```chem
+2H2 + O2 -> 2H2O
+```
+
+```matrix
+1 & 2 \\
+3 & 4
+```
+````
+
+- Use `chem`, `chemistry`, or `mhchem` for chemical formulas. A bare formula is wrapped in `\ce{...}`. You can also write `\ce{...}` or `\pu{...}` commands directly.
+- Use `matrix` or `matrices` for matrices. Rows without an environment are wrapped in a `bmatrix`. Write `\\` at the end of a row and `&` between columns. A full LaTeX environment, such as `\begin{pmatrix}...\end{pmatrix}`, is rendered as written.
+- If a formula or matrix is invalid, the addon shows the source code again and logs `[markdown-docs] chemistry-matrix could not render a block`.
+
+## Write theorems, proofs, and algorithms
+
+The TheoremProofAlgorithm addon uses the same `katex` package. It renders theorem, proof, and algorithm blocks:
+
+````markdown
+```theorem
+For every prime $p > 2$, $p$ is odd.
+```
+
+```proof
+If $p > 2$ were even, then $p = 2k$ for some $k > 1$.
+```
+
+```algorithm
+Compute $n!$ by multiplying $1, 2, \ldots, n$.
+```
+````
+
+- Use `theorem` or `teorema` for theorems, `proof` or `prova` for proofs, and `algorithm` or `algoritmo` for algorithms.
+- Inline math uses `$...$`. Display math uses `$$...$$`.
+- The block shows a label and keeps line breaks and plain text.
+- If the math is invalid, the addon shows the source code again and logs `[markdown-docs] theorem-proof-algorithm could not render a block`.
+
 ## Check the result
 
 1. Start `example-app` with `yarn start`.
 2. Open the `markdown-docs-demo` entity and select the **Documentation** tab.
-3. Open `README.md`. It has one display math block, and the first paragraph has inline math.
+3. Open `README.md`. It has one display math block, a chemical formula block, a matrix block, theorem/proof/algorithm blocks, and inline math in the first paragraph.
 4. Open `broken.md`. The invalid math block must show its source code and log a warning.
 
 To test the missing-library path in this repository, run `yarn verify:optional-addons` in `example-app`. It removes `katex` from `node_modules`, checks the install notice, and restores the package.

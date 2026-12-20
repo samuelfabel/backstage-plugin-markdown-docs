@@ -194,6 +194,17 @@ const useStyles = makeStyles(
       '& .hljs-meta': {
         color: theme.palette.type === 'dark' ? '#8b949e' : '#57606a',
       },
+      '& .hljs-context': {
+        color: theme.palette.textSubtle,
+      },
+      '& .hljs-prompt': {
+        color: theme.palette.type === 'dark' ? '#7ee787' : '#116329',
+        fontWeight: 600,
+        userSelect: 'none',
+      },
+      '& .hljs-output': {
+        color: theme.palette.textSubtle,
+      },
       '& .hljs-addition': {
         color: theme.palette.type === 'dark' ? '#aff5b4' : '#116329',
         backgroundColor:
@@ -203,6 +214,45 @@ const useStyles = makeStyles(
         color: theme.palette.type === 'dark' ? '#ffdcd7' : '#82071e',
         backgroundColor:
           theme.palette.type === 'dark' ? 'rgba(248,81,73,0.25)' : '#ffebe9',
+      },
+      '& .markdown-docs-theorem-proof-algorithm': {
+        margin: theme.spacing(1, 0),
+        padding: theme.spacing(1, 1.5),
+        borderLeft: `4px solid ${
+          theme.palette.type === 'dark' ? '#58a6ff' : '#0969da'
+        }`,
+        borderRadius: 4,
+        backgroundColor: theme.palette.type === 'dark' ? '#1b2330' : '#f0f6ff',
+      },
+      '& .markdown-docs-theorem-proof-algorithm.markdown-docs-proof': {
+        borderLeftColor:
+          theme.palette.type === 'dark' ? '#8b949e' : '#6e7781',
+        backgroundColor: theme.palette.type === 'dark' ? '#22252b' : '#f6f8fa',
+      },
+      '& .markdown-docs-theorem-proof-algorithm.markdown-docs-algorithm': {
+        borderLeftColor:
+          theme.palette.type === 'dark' ? '#d2a8ff' : '#8250df',
+        backgroundColor: theme.palette.type === 'dark' ? '#251d33' : '#f6f0ff',
+      },
+      '& .markdown-docs-mathblock-title': {
+        fontWeight: 700,
+        marginBottom: theme.spacing(0.5),
+      },
+      '& .markdown-docs-theorem-line': {
+        minHeight: '1.4em',
+      },
+      '& .markdown-docs-theorem-math': {
+        margin: theme.spacing(0.5, 0),
+        overflowX: 'auto',
+      },
+      '& .markdown-docs-snippet-error': {
+        border: '1px solid #d32f2f',
+        backgroundColor: '#fdecea',
+        color: '#8b0000',
+        borderRadius: 4,
+        padding: '0.5rem 0.75rem',
+        fontSize: '0.9em',
+        margin: theme.spacing(1, 0),
       },
     },
   }),

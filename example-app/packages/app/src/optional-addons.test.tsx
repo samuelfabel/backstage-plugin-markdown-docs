@@ -4,6 +4,7 @@ import {
   DBMLAddon,
   KaTeXAddon,
   MarkdownBody,
+  TheoremProofAlgorithmAddon,
 } from 'backstage-plugin-markdown-docs';
 
 function katexInstalled() {
@@ -33,24 +34,31 @@ const dbmlContent = [
 
 const displayMathContent = ['```math', 'e^{i\\pi} + 1 = 0', '```'].join('\n');
 
+const theoremContent = [
+  '```theorem',
+  'For every prime $p > 2$, $p$ is odd.',
+  '```',
+].join('\n');
+
 function Harness({
   content,
   addon,
 }: {
   content: string;
-  addon: 'dbml' | 'katex';
+  addon: 'dbml' | 'katex' | 'theorem';
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const Addon = {
+    dbml: DBMLAddon,
+    katex: KaTeXAddon,
+    theorem: TheoremProofAlgorithmAddon,
+  }[addon];
   return (
     <>
       <div ref={containerRef}>
         <MarkdownBody content={content} />
       </div>
-      {addon === 'dbml' ? (
-        <DBMLAddon containerRef={containerRef} content={content} />
-      ) : (
-        <KaTeXAddon containerRef={containerRef} content={content} />
-      )}
+      <Addon containerRef={containerRef} content={content} />
     </>
   );
 }
@@ -98,6 +106,27 @@ describe('optional addon libraries', () => {
           );
           expect(notice?.textContent).toContain(
             'The KaTeX addon needs the "katex" package',
+          );
+          expect(notice?.textContent).toContain('yarn workspace app add katex');
+          const pre = container.querySelector('pre') as HTMLPreElement;
+          expect(pre.style.display).not.toBe('none');
+        },
+        { timeout: 5000 },
+      );
+    });
+
+    it('shows install guidance for a theorem block when katex is missing', async () => {
+      const { container } = render(
+        <Harness content={theoremContent} addon="theorem" />,
+      );
+
+      await waitFor(
+        () => {
+          const notice = container.querySelector(
+            '.markdown-docs-addon-missing[role="alert"]',
+          );
+          expect(notice?.textContent).toContain(
+            'The TheoremProofAlgorithm addon needs the "katex" package',
           );
           expect(notice?.textContent).toContain('yarn workspace app add katex');
           const pre = container.querySelector('pre') as HTMLPreElement;

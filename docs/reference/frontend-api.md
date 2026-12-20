@@ -106,6 +106,7 @@ Renders Markdown text to sanitized HTML with `remark` and `rehype`. It applies t
 These components are registered by the plugin and are also exported for custom modules:
 
 - `MermaidAddon`
+- `AdditionalDiagramsAddon`
 - `CopyCodeAddon`
 - `TextSizeAddon`
 - `KaTeXAddon`
@@ -117,6 +118,10 @@ These components are registered by the plugin and are also exported for custom m
 - `MarkmapAddon`
 - `DBMLAddon`
 - `MDXAddon`
+- `CodeLanguagesAddon`
+- `DiffTerminalAddon`
+- `ChemistryMatrixAddon`
+- `TheoremProofAlgorithmAddon`
 
 See the [built-in addons reference](addons.md) for their blocks and syntax.
 

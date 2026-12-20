@@ -10,10 +10,88 @@ flowchart LR
   B --> C[Diagram addons]
 ```
 
+## Additional diagrams
+
+Gantt chart, bare body:
+
+```gantt
+title Plan
+dateFormat YYYY-MM-DD
+section Work
+Task :a1, 2024-01-01, 3d
+```
+
+Gantt chart, full Mermaid header:
+
+```gantt
+gantt
+title Full Plan
+dateFormat YYYY-MM-DD
+section Work
+Task :a2, 2024-02-01, 4d
+```
+
+Class diagram, bare body:
+
+```class
+class Animal {
+  +String name
+  +eat()
+}
+```
+
+Class diagram, full Mermaid header:
+
+```class
+classDiagram
+class Vehicle {
+  +String model
+  +drive()
+}
+```
+
+Sequence diagram, bare body:
+
+```sequence
+Alice->>Bob: Hello
+```
+
+Sequence diagram, full Mermaid header:
+
+```sequence
+sequenceDiagram
+Carol->>Dave: Full Hello
+```
+
 ## KaTeX
 
 ```math
 e^{i\pi} + 1 = 0
+```
+
+## Chemistry and matrix
+
+```chem
+2H2 + O2 -> 2H2O
+```
+
+```matrix
+1 & 2 \\
+3 & 4
+```
+
+## Theorems, proofs, and algorithms
+
+```theorem
+For every prime $p > 2$, $p$ is odd.
+```
+
+```proof
+If $p > 2$ were even, then $p = 2k$ for some $k > 1$.
+```
+
+```algorithm
+Compute $n!$ by multiplying $1, 2, \ldots, n$.
 ```
 
 ## PlantUML
@@ -158,6 +236,12 @@ console.log(message);
 ```
 
 Inline highlighting works too: `#!js const a = 1`.
+
+## Snippets
+
+Include a file from the documentation source as highlighted code:
+
+--8<-- "snippet-example.ts"
 
 ## Markdown syntax extensions
 
