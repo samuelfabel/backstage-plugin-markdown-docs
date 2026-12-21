@@ -10,7 +10,6 @@ const markdownDocsSearchModule = createBackendModule({
   register(env) {
     env.registerInit({
       deps: {
-        config: coreServices.rootConfig,
         logger: coreServices.logger,
         auth: coreServices.auth,
         urlReader: coreServices.urlReader,
@@ -18,7 +17,7 @@ const markdownDocsSearchModule = createBackendModule({
         scheduler: coreServices.scheduler,
         indexRegistry: searchIndexRegistryExtensionPoint,
       },
-      async init({ config, logger, auth, urlReader, catalog, scheduler, indexRegistry }) {
+      async init({ logger, auth, urlReader, catalog, scheduler, indexRegistry }) {
         const schedule = {
           frequency: { minutes: 10 },
           timeout: { minutes: 15 },
@@ -26,7 +25,7 @@ const markdownDocsSearchModule = createBackendModule({
         };
         indexRegistry.addCollator({
           schedule: scheduler.createScheduledTaskRunner(schedule),
-          factory: MarkdownDocsCollatorFactory.fromConfig(config, {
+          factory: new MarkdownDocsCollatorFactory({
             catalog,
             urlReader,
             auth,

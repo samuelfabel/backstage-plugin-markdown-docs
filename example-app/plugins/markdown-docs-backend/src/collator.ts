@@ -26,10 +26,6 @@ export class MarkdownDocsCollatorFactory implements DocumentCollatorFactory {
     this.logger = options.logger;
   }
 
-  static fromConfig(_config: any, options: MarkdownDocsCollatorOptions) {
-    return new MarkdownDocsCollatorFactory(options);
-  }
-
   async getCollator(): Promise<Readable> {
     return Readable.from(this.execute());
   }
@@ -63,8 +59,7 @@ export class MarkdownDocsCollatorFactory implements DocumentCollatorFactory {
         } else {
           const tree = await this.urlReader.readTree(sourceUrl);
           all = await tree.files();
-          const md = all.map((f: any) => f.path).filter((p: string) => isMarkdownPath(p)).sort();
-          files = md.length > 0 ? md : all.map((f: any) => f.path).sort();
+          files = all.map((f: any) => f.path).filter((p: string) => isMarkdownPath(p)).sort();
         }
 
         for (const filePath of files) {
