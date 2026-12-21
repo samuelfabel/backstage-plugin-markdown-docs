@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import path from 'path';
 import { makeStyles } from '@material-ui/core/styles';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
@@ -322,7 +323,58 @@ const processor = unified()
   .use(rehypeSanitize as any, schema as any)
   .use(rehypeStringify);
 
-export function MarkdownBody({ content }: { content: string }) {
+type MarkdownBodyProps = {
+  content: string;
+  entityRef?: string;
+  sourcePath?: string;
+};
+
+const RELATIVE_URL_PATTERN = /(\s(?:href|src)=")([^"]*)(")/g;
+
+function isRelativeUrl(value: string): boolean {
+  return (
+    !/^[a-z][a-z0-9+.-]*:/i.test(value) &&
+    !value.startsWith('#') &&
+    !value.startsWith('/')
+  );
+}
+
+function splitTarget(value: string): { target: string; rest: string } {
+  const hashIndex = value.indexOf('#');
+  const queryIndex = value.indexOf('?');
+  let cut = -1;
+  if (hashIndex !== -1) cut = hashIndex;
+  if (queryIndex !== -1 && (cut === -1 || queryIndex < cut)) cut = queryIndex;
+  if (cut === -1) return { target: value, rest: '' };
+  return { target: value.slice(0, cut), rest: value.slice(cut) };
+}
+
+function resolveRelativeUrls(
+  html: string,
+  entityRef?: string,
+  sourcePath?: string,
+): string {
+  if (!entityRef || !sourcePath) return html;
+  return html.replace(
+    RELATIVE_URL_PATTERN,
+    (match, prefix: string, value: string, suffix: string) => {
+      if (!isRelativeUrl(value)) return match;
+      const { target, rest } = splitTarget(value);
+      const baseDir = path.posix.dirname(sourcePath);
+      const resolved = path.posix.normalize(path.posix.join(baseDir, target));
+      const newUrl = `/api/markdown-docs/content?entityRef=${encodeURIComponent(
+        entityRef
+      )}&path=${encodeURIComponent(resolved)}${rest}`;
+      return `${prefix}${newUrl}${suffix}`;
+    },
+  );
+}
+
+export function MarkdownBody({
+  content,
+  entityRef,
+  sourcePath,
+}: MarkdownBodyProps) {
   const classes = useStyles();
   const html = useMemo(() => {
     const prepared = prepareMarkdown(content);
@@ -333,8 +385,15 @@ export function MarkdownBody({ content }: { content: string }) {
       }),
     );
   }, [content]);
+  const finalHtml =
+    entityRef && sourcePath
+      ? resolveRelativeUrls(html, entityRef, sourcePath)
+      : html;
   return (
-    <div className={classes.root} dangerouslySetInnerHTML={{ __html: html }} />
+    <div
+      className={classes.root}
+      dangerouslySetInnerHTML={{ __html: finalHtml }}
+    />
   );
 }
 

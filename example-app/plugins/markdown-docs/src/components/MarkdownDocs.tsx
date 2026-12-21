@@ -146,7 +146,11 @@ export function MarkdownDocs() {
         )}
         <div ref={containerRef} style={{ flex: 1 }}>
           {content !== undefined ? (
-            <MarkdownBody content={content} />
+            <MarkdownBody
+              content={content}
+              entityRef={entityRef}
+              sourcePath={selected}
+            />
           ) : (
             <p>Loading…</p>
           )}
