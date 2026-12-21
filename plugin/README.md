@@ -134,7 +134,9 @@ details blocks, and callout directives also work without an addon. Fenced code
 blocks are highlighted with a built-in highlighter, including titles, line
 numbers, highlighted lines, line wrap, `codehilite`/`linenums` classes, tilde
 fences, and inline `#!lang` highlighting. Files from the documentation source
-can be included with `--8<-- "path"` on its own line. The backend expands the
+can be included with `--8<-- "path"` on its own line. Append `:2:4` for a line
+range, or `:name` for a section between
+`--8<-- [start:name]` and `--8<-- [end:name]` markers. The backend expands the
 directive to a highlighted code block before rendering. Relative paths resolve
 from the Markdown file, a leading `/` resolves from the source root, and path
 traversal, missing files, binary files, and files above 256 KB show an error

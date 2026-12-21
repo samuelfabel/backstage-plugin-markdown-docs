@@ -8,6 +8,14 @@ Include a file from the documentation source root:
 
 --8<-- "/snippet-example.ts"
 
+Include lines 2 through 3:
+
+--8<-- "snippet-lines.ts:2:3"
+
+Include a named section:
+
+--8<-- "snippet-sections.ts:greeting"
+
 Include a Markdown file. It stays as code and is not expanded again:
 
 --8<-- "setup.md"

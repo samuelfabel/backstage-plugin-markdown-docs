@@ -16,6 +16,30 @@ export type TreeFile = {
   content: () => Promise<Buffer>;
 };
 
+type SnippetSpec = {
+  path: string;
+  lines?: { start: number; end: number };
+  section?: string;
+};
+
+/** Splits `path:start:end` or `path:section` into the path and selection. */
+function parseSnippetSpec(raw: string): SnippetSpec | { error: string } {
+  const spec = raw.trim();
+  const range = /^(.*):(\d+):(\d+)$/.exec(spec);
+  if (range) {
+    const start = Number(range[2]);
+    const end = Number(range[3]);
+    if (start < 1 || end < 1) return { error: 'Snippet lines start at 1.' };
+    if (end < start) return { error: 'Snippet line end is before start.' };
+    return { path: range[1], lines: { start, end } };
+  }
+
+  const section = /^(.*):([A-Za-z][A-Za-z0-9_-]*)$/.exec(spec);
+  if (section) return { path: section[1], section: section[2] };
+
+  return { path: spec };
+}
+
 /**
  * Resolves a snippet path to a path relative to the documentation source root.
  *
@@ -115,7 +139,10 @@ const LANGUAGE_BY_EXTENSION: Record<string, string> = {
 
 /** Chooses the fence language for a file from its extension. */
 function languageForPath(filePath: string): string {
-  const base = path.posix.basename(filePath).toLowerCase();
+  const parsed = parseSnippetSpec(filePath);
+  const base = path.posix
+    .basename('error' in parsed ? filePath : parsed.path)
+    .toLowerCase();
   const dot = base.lastIndexOf('.');
   if (dot < 0) return 'text';
   return LANGUAGE_BY_EXTENSION[base.slice(dot + 1)] ?? 'text';
@@ -209,17 +236,69 @@ function decodeSnippet(buf: Buffer): SnippetResult {
   return { content: buf.toString('utf8') };
 }
 
-async function readLocalSnippet(
-  root: string,
-  docPath: string,
-  requestedPath: string,
-): Promise<SnippetResult> {
-  const resolved = resolveSnippetPath(docPath, requestedPath);
-  if ('error' in resolved) return resolved;
+const SECTION_MARKER = /--8<--\s+\[(?:start|end):[A-Za-z][A-Za-z0-9_-]*\]/i;
 
+function selectSection(lines: string[], section: string): SnippetResult {
+  const startMarker = new RegExp(`--8<--\\s+\\[start:${section}\\]`, 'i');
+  const endMarker = new RegExp(`--8<--\\s+\\[end:${section}\\]`, 'i');
+  const start = lines.findIndex(line => startMarker.test(line));
+  if (start === -1) return { error: `Section "${section}" not found.` };
+  const end = lines.findIndex(
+    (line, index) => index > start && endMarker.test(line),
+  );
+  if (end === -1) {
+    return { error: `Section "${section}" has no end marker.` };
+  }
+  return {
+    content: lines
+      .slice(start + 1, end)
+      .filter(line => !SECTION_MARKER.test(line))
+      .join('\n'),
+  };
+}
+
+function applySelection(content: string, spec: SnippetSpec): SnippetResult {
+  if (!spec.lines && !spec.section) return { content };
+
+  const lines = content.replace(/\r\n?/g, '\n').split('\n');
+  if (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
+
+  if (spec.section) return selectSection(lines, spec.section);
+  if (!spec.lines) return { content };
+
+  const { start, end } = spec.lines;
+  if (start > lines.length) {
+    return { error: 'Snippet line range is outside the file.' };
+  }
+  return {
+    content: lines
+      .slice(start - 1, Math.min(end, lines.length))
+      .join('\n'),
+  };
+}
+
+function createSnippetReader(
+  docPath: string,
+  readFile: (relativePath: string) => Promise<SnippetResult>,
+): SnippetReader {
+  return async requestedPath => {
+    const spec = parseSnippetSpec(requestedPath);
+    if ('error' in spec) return spec;
+    const resolved = resolveSnippetPath(docPath, spec.path);
+    if ('error' in resolved) return resolved;
+    const raw = await readFile(resolved.path);
+    if ('error' in raw) return raw;
+    return applySelection(raw.content, spec);
+  };
+}
+
+async function readLocalFile(
+  root: string,
+  relativePath: string,
+): Promise<SnippetResult> {
   try {
     const realRoot = await fs.realpath(root);
-    const target = await fs.realpath(path.resolve(root, resolved.path));
+    const target = await fs.realpath(path.resolve(root, relativePath));
     if (!target.startsWith(realRoot + path.sep)) {
       return { error: 'Path leaves the documentation source.' };
     }
@@ -240,7 +319,9 @@ export function createLocalSnippetReader(
   root: string,
   docPath: string,
 ): SnippetReader {
-  return requestedPath => readLocalSnippet(root, docPath, requestedPath);
+  return createSnippetReader(docPath, relativePath =>
+    readLocalFile(root, relativePath),
+  );
 }
 
 /** Reads snippets from a remote source file tree. */
@@ -251,17 +332,15 @@ export function createTreeSnippetReader(
   const byPath = new Map(
     files.map(file => [file.path.replace(/^\/+/, ''), file]),
   );
-  return async requestedPath => {
-    const resolved = resolveSnippetPath(docPath, requestedPath);
-    if ('error' in resolved) return resolved;
-    const file = byPath.get(resolved.path);
+  return createSnippetReader(docPath, async relativePath => {
+    const file = byPath.get(relativePath);
     if (!file) return { error: 'File not found.' };
     try {
       return decodeSnippet(await file.content());
     } catch {
       return { error: 'Could not read the file.' };
     }
-  };
+  });
 }
 
 /** Reader used when the source is a single remote Markdown file. */

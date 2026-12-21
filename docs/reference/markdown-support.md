@@ -106,6 +106,26 @@ A line with `--8<-- "path"` includes the content of a file from the documentatio
 --8<-- "snippet-example.ts"
 ```
 
+### Select lines or a named section
+
+Append a selection to the path:
+
+| Directive                      | Result                                  |
+| ------------------------------ | --------------------------------------- |
+| `--8<-- "file.ts"`             | The whole file.                         |
+| `--8<-- "file.ts:2:4"`         | Lines 2 through 4, inclusive.           |
+| `--8<-- "file.ts:setup"`       | The named section `setup`.              |
+
+For one line, use the same number for the start and end, for example `file.ts:3:3`. Line numbers start at 1 and count physical lines in the file. For a named section, put a start and end marker around the lines in the source file. A comment line works:
+
+```ts
+// --8<-- [start:setup]
+const setup = true;
+// --8<-- [end:setup]
+```
+
+The marker lines are removed from the output. A section name starts with a letter and uses only letters, digits, `_`, and `-`. The section must have a start and an end marker.
+
 Path resolution rules:
 
 - A path without a leading `/` resolves from the folder of the Markdown file that contains the directive. For example, in `guides/setup.md`, `--8<-- "code.ts"` reads `guides/code.ts`.
@@ -118,6 +138,7 @@ Limits and errors:
 - Each included file can be at most 256 KB.
 - Only text files are allowed. Binary files and files that are too large show an error box in the page.
 - A missing file, an invalid path, or an unsupported source shows an error box in the page. The rest of the document still renders.
+- A bad line number, a line end before the start, a range outside the file, a missing section, or a section without an end marker shows an error box in the page.
 - The included text always stays as a code block. A Markdown file is not rendered as Markdown and snippet directives inside an included file do not run, so includes cannot recurse.
 - A directive inside a normal fenced code block is ignored, so you can show the syntax in examples.
 - Snippets need a documentation folder or a file tree. A single remote Markdown file cannot include snippets.
@@ -168,7 +189,7 @@ Inline syntax does not run inside code spans, fenced code blocks, HTML tags, lin
 These items from the MkDocs, pymdownx, and Markdown extension list still need work:
 
 - Code annotations, code folding, and code groups.
-- Embedded content and includes with filters (`pymdownx.b64`, `pymdownx.pathconverter`, `pymdownx.striphtml`) and full transclusion of Markdown content. Plain file snippets with `--8<-- "path"` are supported; see [Include files (snippets)](#include-files-snippets).
+- Embedded content and includes with filters (`pymdownx.b64`, `pymdownx.pathconverter`, `pymdownx.striphtml`) and full transclusion of Markdown content. Plain file snippets with `--8<-- "path"`, line ranges, and named sections are supported; see [Include files (snippets)](#include-files-snippets).
 - Tab blocks and other block directives (`pymdownx.blocks.tab`, `pymdownx.blocks.caption`, `pymdownx.blocks.html`, cards, badges, buttons, interactive checklists).
 - Citations, bibliography, cross references, endnotes, phonetic ruby, bidirectional text control, and auto direction.
 - `pymdownx.smartsymbols` ordinal replacements, `pymdownx.magiclink` repository references, `pymdownx.escapeall`, `pymdownx.betterem`, `md_in_html`, `nl2br`, and alphabetical or Roman fancy lists.

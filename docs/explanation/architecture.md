@@ -73,7 +73,7 @@ The plugin reads both `.md` and `.mdx` files as text. The Markdown body renders 
 
 The MDX addon compiles only the content inside a fenced `mdx` block. The rest of the file goes through the normal Markdown pipeline. This keeps MDX compilation opt-in for each block.
 
-File snippets use the same renderer. The backend replaces each `--8<-- "path"` line with a normal fenced code block, with the fence language taken from the file extension. The existing highlighter and code block addons then handle it. Included text always stays as code, so an included Markdown file is not parsed and directives inside it do not run. This prevents recursion.
+File snippets use the same renderer. The backend replaces each `--8<-- "path"` line with a normal fenced code block, with the fence language taken from the file extension. The path can also select a line range or a named section. The existing highlighter and code block addons then handle it. Included text always stays as code, so an included Markdown file is not parsed and directives inside it do not run. This prevents recursion.
 
 ## Compare with TechDocs
 
