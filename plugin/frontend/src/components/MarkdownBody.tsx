@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import path from 'path';
 import { makeStyles } from '@material-ui/core/styles';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
@@ -349,6 +348,31 @@ function splitTarget(value: string): { target: string; rest: string } {
   return { target: value.slice(0, cut), rest: value.slice(cut) };
 }
 
+function posixDirname(value: string): string {
+  const parts = value.split('/');
+  parts.pop();
+  return parts.join('/') || '.';
+}
+
+function normalizePosix(value: string): string {
+  const absolute = value.startsWith('/');
+  const parts: string[] = [];
+  for (const segment of value.split('/')) {
+    if (!segment || segment === '.') continue;
+    if (segment === '..') {
+      if (parts.length > 0 && parts[parts.length - 1] !== '..') {
+        parts.pop();
+      } else if (!absolute) {
+        parts.push('..');
+      }
+      continue;
+    }
+    parts.push(segment);
+  }
+  const joined = parts.join('/');
+  return absolute ? `/${joined}` : joined || '.';
+}
+
 function resolveRelativeUrls(
   html: string,
   entityRef?: string,
@@ -360,8 +384,8 @@ function resolveRelativeUrls(
     (match, prefix: string, value: string, suffix: string) => {
       if (!isRelativeUrl(value)) return match;
       const { target, rest } = splitTarget(value);
-      const baseDir = path.posix.dirname(sourcePath);
-      const resolved = path.posix.normalize(path.posix.join(baseDir, target));
+      const baseDir = posixDirname(sourcePath);
+      const resolved = normalizePosix(`${baseDir}/${target}`);
       const newUrl = `/api/markdown-docs/content?entityRef=${encodeURIComponent(
         entityRef
       )}&path=${encodeURIComponent(resolved)}${rest}`;
