@@ -120,6 +120,47 @@ const useStyles = makeStyles(
       '& .markdown-docs-code-block': {
         margin: theme.spacing(1, 0),
       },
+      '& .markdown-docs-annotated-code': {
+        margin: theme.spacing(1, 0),
+      },
+      '& .markdown-docs-annotated-code > .markdown-docs-code-block': {
+        margin: 0,
+      },
+      '& .markdown-docs-annotated-code > pre': {
+        margin: 0,
+        borderBottomLeftRadius: 0,
+        borderBottomRightRadius: 0,
+      },
+      '& .markdown-docs-annotated-code .markdown-docs-code-block > pre': {
+        borderBottomLeftRadius: 0,
+        borderBottomRightRadius: 0,
+      },
+      '& .markdown-docs-annotations': {
+        margin: 0,
+        padding: '0.5rem 0.75rem 0.5rem 2rem',
+        border: `1px solid ${theme.palette.border}`,
+        borderTop: 'none',
+        borderBottomLeftRadius: 4,
+        borderBottomRightRadius: 4,
+        backgroundColor: theme.palette.background.paper,
+        fontSize: '0.9em',
+        '& li': {
+          margin: theme.spacing(0.25, 0),
+        },
+      },
+      '& .markdown-docs-annotation-marker': {
+        display: 'inline-block',
+        minWidth: '1.6em',
+        marginRight: '0.4em',
+        padding: '0 0.25em',
+        borderRadius: 999,
+        border: `1px solid ${theme.palette.border}`,
+        backgroundColor: theme.palette.type === 'dark' ? '#2a2f3a' : '#eaeef2',
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        fontSize: '0.8em',
+        lineHeight: 1.4,
+        textAlign: 'center',
+      },
       '& .markdown-docs-code-title': {
         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
         fontSize: '0.8em',
@@ -194,6 +235,17 @@ const useStyles = makeStyles(
       '& .hljs-meta': {
         color: theme.palette.type === 'dark' ? '#8b949e' : '#57606a',
       },
+      '& .hljs-context': {
+        color: theme.palette.textSubtle,
+      },
+      '& .hljs-prompt': {
+        color: theme.palette.type === 'dark' ? '#7ee787' : '#116329',
+        fontWeight: 600,
+        userSelect: 'none',
+      },
+      '& .hljs-output': {
+        color: theme.palette.textSubtle,
+      },
       '& .hljs-addition': {
         color: theme.palette.type === 'dark' ? '#aff5b4' : '#116329',
         backgroundColor:
@@ -203,6 +255,45 @@ const useStyles = makeStyles(
         color: theme.palette.type === 'dark' ? '#ffdcd7' : '#82071e',
         backgroundColor:
           theme.palette.type === 'dark' ? 'rgba(248,81,73,0.25)' : '#ffebe9',
+      },
+      '& .markdown-docs-theorem-proof-algorithm': {
+        margin: theme.spacing(1, 0),
+        padding: theme.spacing(1, 1.5),
+        borderLeft: `4px solid ${
+          theme.palette.type === 'dark' ? '#58a6ff' : '#0969da'
+        }`,
+        borderRadius: 4,
+        backgroundColor: theme.palette.type === 'dark' ? '#1b2330' : '#f0f6ff',
+      },
+      '& .markdown-docs-theorem-proof-algorithm.markdown-docs-proof': {
+        borderLeftColor:
+          theme.palette.type === 'dark' ? '#8b949e' : '#6e7781',
+        backgroundColor: theme.palette.type === 'dark' ? '#22252b' : '#f6f8fa',
+      },
+      '& .markdown-docs-theorem-proof-algorithm.markdown-docs-algorithm': {
+        borderLeftColor:
+          theme.palette.type === 'dark' ? '#d2a8ff' : '#8250df',
+        backgroundColor: theme.palette.type === 'dark' ? '#251d33' : '#f6f0ff',
+      },
+      '& .markdown-docs-mathblock-title': {
+        fontWeight: 700,
+        marginBottom: theme.spacing(0.5),
+      },
+      '& .markdown-docs-theorem-line': {
+        minHeight: '1.4em',
+      },
+      '& .markdown-docs-theorem-math': {
+        margin: theme.spacing(0.5, 0),
+        overflowX: 'auto',
+      },
+      '& .markdown-docs-snippet-error': {
+        border: '1px solid #d32f2f',
+        backgroundColor: '#fdecea',
+        color: '#8b0000',
+        borderRadius: 4,
+        padding: '0.5rem 0.75rem',
+        fontSize: '0.9em',
+        margin: theme.spacing(1, 0),
       },
     },
   }),
@@ -231,7 +322,83 @@ const processor = unified()
   .use(rehypeSanitize as any, schema as any)
   .use(rehypeStringify);
 
-export function MarkdownBody({ content }: { content: string }) {
+type MarkdownBodyProps = {
+  content: string;
+  entityRef?: string;
+  sourcePath?: string;
+};
+
+const RELATIVE_URL_PATTERN = /(\s(?:href|src)=")([^"]*)(")/g;
+
+function isRelativeUrl(value: string): boolean {
+  return (
+    !/^[a-z][a-z0-9+.-]*:/i.test(value) &&
+    !value.startsWith('#') &&
+    !value.startsWith('/')
+  );
+}
+
+function splitTarget(value: string): { target: string; rest: string } {
+  const hashIndex = value.indexOf('#');
+  const queryIndex = value.indexOf('?');
+  let cut = -1;
+  if (hashIndex !== -1) cut = hashIndex;
+  if (queryIndex !== -1 && (cut === -1 || queryIndex < cut)) cut = queryIndex;
+  if (cut === -1) return { target: value, rest: '' };
+  return { target: value.slice(0, cut), rest: value.slice(cut) };
+}
+
+function posixDirname(value: string): string {
+  const parts = value.split('/');
+  parts.pop();
+  return parts.join('/') || '.';
+}
+
+function normalizePosix(value: string): string {
+  const absolute = value.startsWith('/');
+  const parts: string[] = [];
+  for (const segment of value.split('/')) {
+    if (!segment || segment === '.') continue;
+    if (segment === '..') {
+      if (parts.length > 0 && parts[parts.length - 1] !== '..') {
+        parts.pop();
+      } else if (!absolute) {
+        parts.push('..');
+      }
+      continue;
+    }
+    parts.push(segment);
+  }
+  const joined = parts.join('/');
+  return absolute ? `/${joined}` : joined || '.';
+}
+
+function resolveRelativeUrls(
+  html: string,
+  entityRef?: string,
+  sourcePath?: string,
+): string {
+  if (!entityRef || !sourcePath) return html;
+  return html.replace(
+    RELATIVE_URL_PATTERN,
+    (match, prefix: string, value: string, suffix: string) => {
+      if (!isRelativeUrl(value)) return match;
+      const { target, rest } = splitTarget(value);
+      const baseDir = posixDirname(sourcePath);
+      const resolved = normalizePosix(`${baseDir}/${target}`);
+      const newUrl = `/api/markdown-docs/content?entityRef=${encodeURIComponent(
+        entityRef
+      )}&path=${encodeURIComponent(resolved)}${rest}`;
+      return `${prefix}${newUrl}${suffix}`;
+    },
+  );
+}
+
+export function MarkdownBody({
+  content,
+  entityRef,
+  sourcePath,
+}: MarkdownBodyProps) {
   const classes = useStyles();
   const html = useMemo(() => {
     const prepared = prepareMarkdown(content);
@@ -242,8 +409,15 @@ export function MarkdownBody({ content }: { content: string }) {
       }),
     );
   }, [content]);
+  const finalHtml =
+    entityRef && sourcePath
+      ? resolveRelativeUrls(html, entityRef, sourcePath)
+      : html;
   return (
-    <div className={classes.root} dangerouslySetInnerHTML={{ __html: html }} />
+    <div
+      className={classes.root}
+      dangerouslySetInnerHTML={{ __html: finalHtml }}
+    />
   );
 }
 

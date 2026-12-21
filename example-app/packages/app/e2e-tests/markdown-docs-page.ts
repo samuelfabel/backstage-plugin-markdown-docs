@@ -1,6 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 
-export async function openDemoDocs(page: Page) {
+export async function openDemoDocs(
+  page: Page,
+  file: string | null = 'README.md',
+) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Enter' }).click();
 
@@ -11,7 +14,9 @@ export async function openDemoDocs(page: Page) {
   await demoLink.click();
 
   await page.getByRole('link', { name: 'Documentation', exact: true }).click();
-  await expect(
-    page.getByRole('button', { name: 'README.md', exact: true }),
-  ).toBeVisible();
+  if (file) {
+    await expect(
+      page.getByRole('button', { name: file, exact: true }),
+    ).toBeVisible();
+  }
 }

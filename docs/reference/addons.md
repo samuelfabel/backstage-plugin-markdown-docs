@@ -16,7 +16,10 @@ The renderer libraries are optional peer dependencies of `backstage-plugin-markd
 | Addon       | Packages to install               |
 | ----------- | --------------------------------- |
 | Mermaid     | `mermaid`                         |
+| AdditionalDiagrams | `mermaid`                  |
 | KaTeX       | `katex`                           |
+| ChemistryMatrix | `katex`                       |
+| TheoremProofAlgorithm | `katex`                    |
 | PlantUML    | `plantuml-encoder`                |
 | D2          | `@d2lang/d2`                      |
 | Graphviz    | `@viz-js/viz`                     |
@@ -25,6 +28,8 @@ The renderer libraries are optional peer dependencies of `backstage-plugin-markd
 | Markmap     | `@markmap/parse`, `@markmap/view` |
 | DBML        | `@dbml/core`                      |
 | MDX         | `@mdx-js/mdx`                     |
+| CodeLanguages | None                            |
+| DiffTerminal | None                             |
 | CopyCode    | None                              |
 | TextSize    | None                              |
 
@@ -45,7 +50,10 @@ draw.io and LikeC4 are not optional peer dependencies of the frontend plugin. Th
 | Addon       | Location | Input                                                  | Output                                |
 | ----------- | -------- | ------------------------------------------------------ | ------------------------------------- |
 | Mermaid     | Content  | Fenced `mermaid`                                       | Diagram as SVG                        |
+| AdditionalDiagrams | Content | Fenced `gantt`, `gantt-chart`, `class-diagram`, `classdiagram`, `class`, `sequence-diagram`, `sequencediagram`, `sequence` | Gantt, class, and sequence diagrams as SVG |
 | KaTeX       | Content  | Fenced `math`, `katex`, `latex`, `tex`; inline `$...$` | Math formulas                         |
+| ChemistryMatrix | Content | Fenced `chem`, `chemistry`, `mhchem`, `matrix`, `matrices` | Chemical formulas and matrices with KaTeX |
+| TheoremProofAlgorithm | Content | Fenced `theorem`, `teorema`, `proof`, `prova`, `algorithm`, `algoritmo` | Theorem, proof, and algorithm blocks with KaTeX math |
 | PlantUML    | Content  | Fenced `plantuml`, `puml`                              | Diagram image from a PlantUML server  |
 | D2          | Content  | Fenced `d2`                                            | Diagram as SVG                        |
 | Graphviz    | Content  | Fenced `dot`, `graphviz`                               | Graph as SVG                          |
@@ -54,6 +62,8 @@ draw.io and LikeC4 are not optional peer dependencies of the frontend plugin. Th
 | Markmap     | Content  | Fenced `markmap`                                       | Mind map as SVG                       |
 | DBML        | Content  | Fenced `dbml`                                          | Table cards and a list of relations   |
 | MDX         | Content  | Fenced `mdx`                                           | Compiled MDX content                  |
+| CodeLanguages | Content  | Fenced `r`, `julia`, `jl`, `matlab`; inline `#!r`    | Syntax highlighting with `hljs-*`     |
+| DiffTerminal | Content  | Fenced `diff`, `patch`, `terminal`, `shell`, `bash`, `sh`, `zsh`, `console`, `shellsession` | Diff additions/removals and terminal prompts/output |
 | CopyCode    | Content  | Any visible fenced code block                          | Copy button in the top-right corner   |
 | TextSize    | Settings | Toolbar button                                         | Cycles the documentation text size    |
 | draw.io     | Content  | Fenced `drawio` (separate package)                     | Diagram as SVG rendered with maxGraph |
@@ -71,6 +81,34 @@ flowchart LR
 ````
 
 Mermaid renders a diagram as SVG. It uses `securityLevel: 'strict'`. If Mermaid returns an error picture, the addon treats it as a failure.
+
+### AdditionalDiagrams
+
+The AdditionalDiagrams addon renders Gantt charts, class diagrams, and sequence diagrams with Mermaid. It uses the same `mermaid` package as the Mermaid addon.
+
+````markdown
+```gantt
+title Plan
+dateFormat YYYY-MM-DD
+section Work
+Task :a1, 2024-01-01, 3d
+```
+
+```class
+class Animal {
+  +String name
+  +eat()
+}
+```
+
+```sequence
+Alice->>Bob: Hello
+```
+````
+
+Use `gantt` or `gantt-chart` for Gantt charts, `class`, `class-diagram`, or `classdiagram` for class diagrams, and `sequence`, `sequence-diagram`, or `sequencediagram` for sequence diagrams. Write only the diagram body, or add the Mermaid header (`gantt`, `classDiagram`, `sequenceDiagram`) yourself.
+
+If `mermaid` is missing, the addon shows the install notice. If the diagram is invalid, the addon restores the source code and logs `[markdown-docs] additional-diagrams could not render a block`.
 
 ### KaTeX
 
@@ -215,6 +253,94 @@ The MDX addon compiled this block.
 
 MDX compiles only the content inside the fenced block. The rest of the page stays plain Markdown.
 
+### CodeLanguages
+
+The CodeLanguages addon adds syntax highlighting for R, Julia, and MATLAB code blocks. It runs in the browser without an extra package.
+
+````markdown
+```r
+values <- c(1, 2, 3)
+mean(values)
+```
+
+```julia
+println("hello")
+```
+
+```matlab
+x = [1 2 3];
+disp(mean(x))
+```
+````
+
+Use `r`, `julia`, `jl`, or `matlab` as the fence language. Inline code with `#!r`, `#!julia`, or `#!matlab` is highlighted too. The addon keeps the block title, line numbers, line wrap, and highlighted lines.
+
+### ChemistryMatrix
+
+The ChemistryMatrix addon renders chemical formulas and matrices with KaTeX and its `mhchem` extension. It uses the same `katex` package as the KaTeX addon.
+
+````markdown
+```chem
+2H2 + O2 -> 2H2O
+```
+
+```matrix
+1 & 2 \\
+3 & 4
+```
+````
+
+Use `chem`, `chemistry`, or `mhchem` for chemical formulas. A bare formula is wrapped in `\ce{...}`. You can also write `\ce{...}` or `\pu{...}` commands directly.
+
+Use `matrix` or `matrices` for matrices. Rows without an environment are wrapped in a `bmatrix`. Write `\\` at the end of a row and `&` between columns. A full LaTeX environment, such as `\begin{pmatrix}...\end{pmatrix}`, is rendered as written.
+
+If `katex` is missing, the addon shows the install notice. If the formula or matrix is invalid, the addon restores the source code and logs `[markdown-docs] chemistry-matrix could not render a block`.
+
+### TheoremProofAlgorithm
+
+The TheoremProofAlgorithm addon renders theorem, proof, and algorithm blocks. It uses KaTeX for inline `$...$` and display `$$...$$` math. It uses the same `katex` package as the KaTeX addon.
+
+````markdown
+```theorem
+For every prime $p > 2$, $p$ is odd.
+```
+
+```proof
+If $p > 2$ were even, then $p = 2k$ for some $k > 1$.
+```
+
+```algorithm
+Compute $n!$ by multiplying $1, 2, \ldots, n$.
+```
+````
+
+Use `theorem` or `teorema` for theorems, `proof` or `prova` for proofs, and `algorithm` or `algoritmo` for algorithms. The block shows a label and keeps line breaks and plain text. Inline math uses `$...$`; display math uses `$$...$$`.
+
+If `katex` is missing, the addon shows the install notice. If the math is invalid, the addon restores the source code and logs `[markdown-docs] theorem-proof-algorithm could not render a block`.
+
+### DiffTerminal
+
+The DiffTerminal addon renders diff blocks and terminal sessions without an extra package.
+
+````markdown
+```diff
+--- a/app.js
++++ b/app.js
+@@ -1,2 +1,2 @@
+-const answer = 41;
++const answer = 42;
+ console.log(answer);
+```
+
+```terminal
+$ echo "hello"
+hello
+$ ls -la
+```
+````
+
+For diff blocks, added lines have the `hljs-addition` class, removed lines have the `hljs-deletion` class, file and hunk headers have `hljs-meta`, and unchanged lines have `hljs-context`. For terminal blocks, prompt lines get `hljs-prompt` and the command keeps shell highlighting, while output lines get `hljs-output`. Use `terminal`, `shell`, `bash`, `sh`, `zsh`, `console`, or `shellsession` for terminal blocks. Shell scripts without prompts keep normal shell highlighting. The addon keeps the block title, line numbers, line wrap, and highlighted lines.
+
 ## Separate addon packages
 
 These addons ship as separate packages. Each package declares its renderer as a normal dependency, so the core plugin does not install the renderer for apps that do not use the addon. The [installation guide](../how-to/install-in-backstage-app.md#install-the-optional-addon-packages) shows how to copy the packages and register their frontend modules.
@@ -308,6 +434,7 @@ TextSize adds a toolbar button. Each click increases the text size by 10%, from 
 - Raw HTML is parsed and then sanitized with `rehype-sanitize`.
 - Structurizr DSL has no browser renderer. Those blocks stay as normal code blocks.
 - Markdown syntax extensions (frontmatter, heading ids, table of contents, abbreviations, definition lists, underline, mark, insert, superscript, subscript, keyboard keys, spoilers, wiki links, attribute lists, critic markup, emoji shortcodes, smart symbols, progress bars, fancy list markers, details blocks, and callout directives) work without an addon. Syntax highlighting for fenced blocks (`title`, `linenos`, `hl_lines`, `linewrap`, `codehilite`, `linenums`), inline highlighting with `#!lang`, and tilde fences also work without an addon. See the [Markdown support reference](markdown-support.md).
+- File snippets use `--8<-- "path"` on its own line and become highlighted code blocks. A path can select a line range or a named section. The backend expands them before rendering. See [Include files (snippets)](markdown-support.md#include-files-snippets).
 - Items that still need work are listed under [Not supported yet](markdown-support.md#not-supported-yet).
 
 ## Rendering behavior and errors

@@ -63,22 +63,6 @@ const PYTHON_RULES: Rule[] = [
   rule('hljs-title', '\\b[A-Za-z_][\\w]*(?=\\s*\\()'),
 ];
 
-const SHELL_RULES: Rule[] = [
-  rule('hljs-comment', '#[^\\n]*'),
-  rule('hljs-string', '"(?:\\\\.|[^"\\\\])*"|\'[^\']*\''),
-  rule('hljs-variable', '\\$\\{[^}]+\\}|\\$[A-Za-z_][\\w]*|\\$[0-9@#?*$!-]'),
-  rule(
-    'hljs-keyword',
-    '\\b(?:if|then|else|elif|fi|for|in|do|done|while|until|case|esac|function|select|return|exit|export|local|readonly|declare|source|set|unset|shift|break|continue)\\b',
-  ),
-  rule(
-    'hljs-built_in',
-    '\\b(?:echo|printf|cd|pwd|ls|cat|grep|sed|awk|find|mkdir|rm|cp|mv|chmod|chown|curl|wget|git|node|npm|yarn|python|pip|docker|kubectl|export)\\b',
-  ),
-  rule('hljs-number', '\\b\\d+(?:\\.\\d+)?\\b'),
-  rule('hljs-attr', '--[A-Za-z0-9][\\w-]*'),
-];
-
 const HTML_RULES: Rule[] = [
   rule('hljs-comment', '<!--[\\s\\S]*?-->'),
   rule('hljs-meta', '<![A-Za-z][^>]*>'),
@@ -132,18 +116,9 @@ const SQL_RULES: Rule[] = [
   ),
 ];
 
-const DIFF_LANGUAGES = new Set(['diff', 'patch']);
 const HTML_LANGUAGES = new Set(['html', 'xml', 'svg', 'xhtml', 'vue']);
 const CSS_LANGUAGES = new Set(['css', 'scss', 'sass', 'less']);
 const PYTHON_LANGUAGES = new Set(['python', 'py', 'py3']);
-const SHELL_LANGUAGES = new Set([
-  'bash',
-  'sh',
-  'shell',
-  'zsh',
-  'console',
-  'shellsession',
-]);
 const JSON_LANGUAGES = new Set(['json', 'jsonc', 'json5']);
 const YAML_LANGUAGES = new Set(['yaml', 'yml']);
 const SQL_LANGUAGES = new Set([
@@ -188,7 +163,6 @@ const CLIKE_LANGUAGES = new Set([
 function rulesFor(language: string): Rule[] | null {
   if (CLIKE_LANGUAGES.has(language)) return CLike_RULES;
   if (PYTHON_LANGUAGES.has(language)) return PYTHON_RULES;
-  if (SHELL_LANGUAGES.has(language)) return SHELL_RULES;
   if (HTML_LANGUAGES.has(language)) return HTML_RULES;
   if (CSS_LANGUAGES.has(language)) return CSS_RULES;
   if (JSON_LANGUAGES.has(language)) return JSON_RULES;
@@ -232,30 +206,11 @@ function tokenize(code: string, rules: Rule[]): HighlightToken[] {
   return tokens;
 }
 
-function highlightDiff(code: string): HighlightToken[] {
-  const tokens: HighlightToken[] = [];
-  const lines = code.split('\n');
-  lines.forEach((line, index) => {
-    let className: string | undefined;
-    if (/^\+\+\+/.test(line) || /^---/.test(line)) className = 'hljs-meta';
-    else if (line.startsWith('@@')) className = 'hljs-meta';
-    else if (line.startsWith('+')) className = 'hljs-addition';
-    else if (line.startsWith('-')) className = 'hljs-deletion';
-    tokens.push({
-      ...(className ? { className } : {}),
-      value: line,
-    });
-    if (index < lines.length - 1) tokens.push({ value: '\n' });
-  });
-  return tokens;
-}
-
 export function highlightCode(
   code: string,
   language: string,
 ): HighlightToken[] {
   const normalized = language.trim().toLowerCase();
-  if (DIFF_LANGUAGES.has(normalized)) return highlightDiff(code);
   const rules = rulesFor(normalized);
   if (!rules) return [{ value: code }];
   return tokenize(code, rules);

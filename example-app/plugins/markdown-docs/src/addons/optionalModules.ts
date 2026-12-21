@@ -45,6 +45,16 @@ export async function loadMermaid(): Promise<MermaidApi> {
   }
 }
 
+export async function loadAdditionalDiagramsMermaid(): Promise<MermaidApi> {
+  try {
+    // @ts-ignore mermaid is an optional peer dependency
+    const module = await import(/* webpackMode: "weak" */ 'mermaid');
+    return module.default as MermaidApi;
+  } catch (error) {
+    throw convertLoadError(error, 'AdditionalDiagrams', ['mermaid']);
+  }
+}
+
 export async function loadKatex(): Promise<KatexApi> {
   try {
     // @ts-ignore katex is an optional peer dependency
@@ -57,6 +67,38 @@ export async function loadKatex(): Promise<KatexApi> {
     return (module.default ?? module) as KatexApi;
   } catch (error) {
     throw convertLoadError(error, 'KaTeX', ['katex']);
+  }
+}
+
+export async function loadTheoremProofAlgorithmKatex(): Promise<KatexApi> {
+  try {
+    // @ts-ignore katex is an optional peer dependency
+    const [module] = await Promise.all([
+      // @ts-ignore katex is an optional peer dependency
+      import(/* webpackMode: "weak" */ 'katex'),
+      // @ts-ignore the stylesheet belongs to the optional katex package
+      import(/* webpackMode: "weak" */ 'katex/dist/katex.min.css'),
+    ]);
+    return (module.default ?? module) as KatexApi;
+  } catch (error) {
+    throw convertLoadError(error, 'TheoremProofAlgorithm', ['katex']);
+  }
+}
+
+export async function loadKatexMhchem(): Promise<KatexApi> {
+  try {
+    // @ts-ignore katex is an optional peer dependency
+    const [module] = await Promise.all([
+      // @ts-ignore katex is an optional peer dependency
+      import(/* webpackMode: "weak" */ 'katex'),
+      // @ts-ignore the mhchem extension belongs to the optional katex package
+      import(/* webpackMode: "weak" */ 'katex/contrib/mhchem'),
+      // @ts-ignore the stylesheet belongs to the optional katex package
+      import(/* webpackMode: "weak" */ 'katex/dist/katex.min.css'),
+    ]);
+    return (module.default ?? module) as KatexApi;
+  } catch (error) {
+    throw convertLoadError(error, 'ChemistryMatrix', ['katex']);
   }
 }
 

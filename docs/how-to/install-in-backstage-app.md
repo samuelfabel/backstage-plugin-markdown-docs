@@ -51,7 +51,10 @@ The addon renderers are optional peer dependencies of the frontend plugin. Insta
 | Addon       | Packages to install               |
 | ----------- | --------------------------------- |
 | Mermaid     | `mermaid`                         |
+| AdditionalDiagrams | `mermaid`                  |
 | KaTeX       | `katex`                           |
+| ChemistryMatrix | `katex`                       |
+| TheoremProofAlgorithm | `katex`                    |
 | PlantUML    | `plantuml-encoder`                |
 | D2          | `@d2lang/d2`                      |
 | Graphviz    | `@viz-js/viz`                     |
@@ -60,6 +63,8 @@ The addon renderers are optional peer dependencies of the frontend plugin. Insta
 | Markmap     | `@markmap/parse`, `@markmap/view` |
 | DBML        | `@dbml/core`                      |
 | MDX         | `@mdx-js/mdx`                     |
+| CodeLanguages | None                            |
+| DiffTerminal | None                             |
 | CopyCode    | None                              |
 | TextSize    | None                              |
 

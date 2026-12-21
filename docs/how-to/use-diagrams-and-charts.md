@@ -9,6 +9,7 @@ The addon libraries are optional peer dependencies. Install only the packages fo
 | Block              | Packages to install               |
 | ------------------ | --------------------------------- |
 | Mermaid            | `mermaid`                         |
+| Additional diagrams | `mermaid`                        |
 | PlantUML           | `plantuml-encoder`                |
 | D2                 | `@d2lang/d2`                      |
 | Graphviz           | `@viz-js/viz`                     |
@@ -42,6 +43,32 @@ flowchart LR
 ````
 
 Mermaid renders the diagram as SVG. The addon uses `securityLevel: 'strict'`. If Mermaid returns its error picture, the addon shows the source code again.
+
+## Additional diagrams
+
+Use `gantt` or `gantt-chart` for a Gantt chart, `class`, `class-diagram`, or `classdiagram` for a class diagram, and `sequence`, `sequence-diagram`, or `sequencediagram` for a sequence diagram:
+
+````markdown
+```gantt
+title Plan
+dateFormat YYYY-MM-DD
+section Work
+Task :a1, 2024-01-01, 3d
+```
+
+```class
+class Animal {
+  +String name
+  +eat()
+}
+```
+
+```sequence
+Alice->>Bob: Hello
+```
+````
+
+The addon uses Mermaid. Write only the diagram body, or add the Mermaid header (`gantt`, `classDiagram`, `sequenceDiagram`) yourself. If the diagram is invalid, the addon shows the source code again.
 
 ## PlantUML
 
@@ -218,8 +245,8 @@ The addon parses the DSL and computes the layout in the browser with `@likec4/la
 
 1. Start the app in `example-app` with `yarn start`.
 2. Open the `markdown-docs-demo` entity and select the **Documentation** tab.
-3. Open `README.md`. It has one valid block for each diagram and chart addon, including draw.io and LikeC4.
-4. Open `broken.md`. It has one invalid block for each addon, including draw.io and LikeC4. Each invalid block must show its code again and write a warning to the browser console.
+3. Open `README.md`. It has valid blocks for the diagram and chart addons, including additional diagrams, DBML, draw.io, and LikeC4.
+4. Open `broken.md`. It has invalid blocks for the addons, including an additional diagram, draw.io, and LikeC4. Each invalid block must show its code again and write a warning to the browser console.
 5. Open `setup.md` and then return to `README.md`. The old diagrams from `setup.md` must disappear.
 
 The addons render blocks one at a time. A failure in one block does not stop the other blocks on the same page.

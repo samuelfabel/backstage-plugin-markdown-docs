@@ -812,7 +812,42 @@ function transformInlineCode(code: any) {
   addClass(code, `language-${language}`);
 }
 
-function transformCodePre(pre: any, ctx: ExtensionContext): any {
+type CodeAnnotation = {
+  markers: Map<number, number>;
+  source: string;
+};
+
+const ANNOTATION_LINE = /(?:^|\s)(?:#|\/\/|--|%|;)\s*\((\d+)\)\s*$/;
+
+function parseAnnotations(pre: any): CodeAnnotation | null {
+  const code = (pre.children ?? []).find((child: any) =>
+    isElement(child, 'code'),
+  );
+  if (!code) return null;
+  if (!classList(code).some(name => name.startsWith('language-'))) {
+    return null;
+  }
+
+  const markers = new Map<number, number>();
+  const lines = textOf(code)
+    .split('\n')
+    .map((line, index) => {
+      const match = ANNOTATION_LINE.exec(line);
+      if (!match) return line;
+      const marker = Number(match[1]);
+      if (marker < 1) return line;
+      markers.set(index, marker);
+      return line.slice(0, match.index);
+    });
+  if (markers.size === 0) return null;
+  return { markers, source: lines.join('\n') };
+}
+
+function transformCodePre(
+  pre: any,
+  ctx: ExtensionContext,
+  annotation?: CodeAnnotation,
+): any {
   const code = (pre.children ?? []).find((child: any) =>
     isElement(child, 'code'),
   );
@@ -854,7 +889,7 @@ function transformCodePre(pre: any, ctx: ExtensionContext): any {
   );
   const hlLines = new Set([...(fence?.hlLines ?? []), ...attrLines]);
 
-  const source = textOf(code);
+  const source = annotation?.source ?? textOf(code);
   const tokens = highlightCode(source, language);
   const lines: HighlightToken[][] = [[]];
   for (const token of tokens) {
@@ -878,6 +913,16 @@ function transformCodePre(pre: any, ctx: ExtensionContext): any {
     const classes = ['markdown-docs-code-line'];
     if (hlLines.has(index + 1)) classes.push('hl');
     const children = tokensToNodes(lineTokens);
+    const marker = annotation?.markers.get(index);
+    if (marker !== undefined) {
+      children.push(
+        element(
+          'span',
+          { className: ['markdown-docs-annotation-marker'] },
+          [textNode(`(${marker})`)],
+        ),
+      );
+    }
     return element(
       'span',
       { className: classes },
@@ -901,6 +946,46 @@ function transformCodePre(pre: any, ctx: ExtensionContext): any {
     ]);
   }
   return pre;
+}
+
+function nextAnnotationList(
+  children: any[],
+  start: number,
+): { index: number; list: any; items: any[] } | null {
+  let index = start + 1;
+  while (
+    index < children.length &&
+    children[index]?.type === 'text' &&
+    !String(children[index].value).trim()
+  ) {
+    index += 1;
+  }
+  const list = children[index];
+  if (!isElement(list, 'ol')) return null;
+  const items = (list.children ?? []).filter((child: any) =>
+    isElement(child, 'li'),
+  );
+  return items.length > 0 ? { index, list, items } : null;
+}
+
+function wrapAnnotatedCode(list: any, items: any[], block: any): any {
+  const classes = new Set(classList(list));
+  classes.add('markdown-docs-annotations');
+  list.properties.className = Array.from(classes);
+  items.forEach((item, itemIndex) => {
+    item.children = [
+      element(
+        'span',
+        { className: ['markdown-docs-annotation-marker'] },
+        [textNode(`(${itemIndex + 1})`)],
+      ),
+      ...(item.children ?? []),
+    ];
+  });
+  return element('div', { className: ['markdown-docs-annotated-code'] }, [
+    block,
+    list,
+  ]);
 }
 
 function splitDefinitionParagraph(
@@ -1075,7 +1160,27 @@ function transformParent(parent: any, ctx: ExtensionContext) {
   for (let i = 0; i < parent.children.length; i += 1) {
     const child = parent.children[i];
     if (isElement(child, 'pre')) {
-      parent.children[i] = transformCodePre(child, ctx);
+      const annotation = parseAnnotations(child);
+      let list = annotation ? nextAnnotationList(parent.children, i) : null;
+      if (annotation && list) {
+        const max = Math.max(...annotation.markers.values());
+        if (list.items.length < max) list = null;
+      }
+      const block = transformCodePre(
+        child,
+        ctx,
+        annotation && list ? annotation : undefined,
+      );
+      parent.children[i] = block;
+      if (annotation && list) {
+        transformParent(list.list, ctx);
+        parent.children[i] = wrapAnnotatedCode(
+          list.list,
+          list.items,
+          block,
+        );
+        parent.children.splice(i + 1, list.index - i);
+      }
     } else if (isElement(child, 'code') && parent.tagName !== 'pre') {
       transformInlineCode(child);
     }
@@ -1085,7 +1190,8 @@ function transformParent(parent: any, ctx: ExtensionContext) {
     if (!isElement(child)) continue;
     if (
       child.tagName === 'pre' ||
-      hasClass(child, 'markdown-docs-code-block')
+      hasClass(child, 'markdown-docs-code-block') ||
+      hasClass(child, 'markdown-docs-annotated-code')
     ) {
       continue;
     }

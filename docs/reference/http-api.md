@@ -50,6 +50,8 @@ Returns the Markdown text for one file.
 
 `200 OK` with `Content-Type: text/markdown` and the file content as UTF-8 text.
 
+Before it returns the text, the backend replaces each `--8<-- "path"` line with a fenced code block that contains the included file. Relative paths resolve from the Markdown file folder, and a leading `/` resolves from the documentation source root. A line range (`path:2:4`) or a named section (`path:name`) selects part of the file. A missing file, a path that leaves the source, a binary file, or a file above 256 KB becomes an HTML error box in the returned Markdown. See [Include files (snippets)](markdown-support.md#include-files-snippets).
+
 ### Errors
 
 | Status | Body                                                   | Cause                                                                                  |

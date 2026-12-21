@@ -41,18 +41,22 @@ The plugin reads the Markdown files from `plugin/example/docs`. The demo entity 
 
 ## Check the rendered blocks
 
-The demo has three pages:
+The demo has five pages:
 
-- `README.md` has one block for each addon, such as Mermaid, KaTeX, PlantUML, D2, Graphviz, Vega-Lite, draw.io, LikeC4, Markmap, DBML, admonitions, MDX, and code blocks.
+- `README.md` has one block for each addon, such as Mermaid, additional diagrams, KaTeX, chemical formulas and matrices, theorem, proof, and algorithm blocks, PlantUML, D2, Graphviz, Vega-Lite, draw.io, LikeC4, Markmap, DBML, admonitions, MDX, code blocks, and an included snippet.
+- `additional-diagrams.md` has six Gantt, class, and sequence diagrams.
+- `snippets.md` includes source files as highlighted code and shows snippet errors.
 - `setup.md` has one Mermaid diagram.
-- `broken.md` has one invalid block for each addon, including draw.io and LikeC4.
+- `broken.md` has one invalid block for each addon, including an invalid additional diagram, draw.io, and LikeC4.
 
 Do these checks:
 
-1. On `README.md`, confirm that the diagrams, math, charts, tables, and callout boxes render.
-2. Select `setup.md`. Confirm that only its Mermaid diagram is visible.
-3. Select `README.md` again. Confirm that the old diagrams from `setup.md` are gone.
-4. Open `broken.md`. Confirm that each invalid block shows its source code again instead of an empty box.
+1. On `README.md`, confirm that the diagrams, math, charts, tables, callout boxes, and the highlighted snippet render.
+2. Select `snippets.md`. Confirm that the included files show as highlighted code and that the missing and blocked paths show error boxes.
+3. Select `additional-diagrams.md`. Confirm that the six diagrams render.
+4. Select `setup.md`. Confirm that only its Mermaid diagram is visible.
+5. Select `README.md` again. Confirm that the old diagrams from `setup.md` are gone.
+6. Open `broken.md`. Confirm that each invalid block shows its source code again instead of an empty box.
 
 When a block fails, the addon also writes a `[markdown-docs] ... could not render a block` warning to the browser console.
 

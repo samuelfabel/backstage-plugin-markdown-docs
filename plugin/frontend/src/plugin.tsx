@@ -16,6 +16,11 @@ import { AdmonitionsAddon } from './addons/AdmonitionsAddon';
 import { MarkmapAddon } from './addons/MarkmapAddon';
 import { DBMLAddon } from './addons/DBMLAddon';
 import { MDXAddon } from './addons/MDXAddon';
+import { CodeLanguagesAddon } from './addons/CodeLanguagesAddon';
+import { DiffTerminalAddon } from './addons/DiffTerminalAddon';
+import { ChemistryMatrixAddon } from './addons/ChemistryMatrixAddon';
+import { TheoremProofAlgorithmAddon } from './addons/TheoremProofAlgorithmAddon';
+import { AdditionalDiagramsAddon } from './addons/AdditionalDiagramsAddon';
 
 const markdownDocsContent = EntityContentBlueprint.make({
   name: 'markdown-docs',
@@ -87,6 +92,51 @@ const mdxAddon = AddonBlueprint.make({
   params: { name: 'MDX', location: 'Content', component: MDXAddon },
 });
 
+const codeLanguagesAddon = AddonBlueprint.make({
+  name: 'code-languages',
+  params: {
+    name: 'CodeLanguages',
+    location: 'Content',
+    component: CodeLanguagesAddon,
+  },
+});
+
+const diffTerminalAddon = AddonBlueprint.make({
+  name: 'diff-terminal',
+  params: {
+    name: 'DiffTerminal',
+    location: 'Content',
+    component: DiffTerminalAddon,
+  },
+});
+
+const chemistryMatrixAddon = AddonBlueprint.make({
+  name: 'chemistry-matrix',
+  params: {
+    name: 'ChemistryMatrix',
+    location: 'Content',
+    component: ChemistryMatrixAddon,
+  },
+});
+
+const theoremProofAlgorithmAddon = AddonBlueprint.make({
+  name: 'theorem-proof-algorithm',
+  params: {
+    name: 'TheoremProofAlgorithm',
+    location: 'Content',
+    component: TheoremProofAlgorithmAddon,
+  },
+});
+
+const additionalDiagramsAddon = AddonBlueprint.make({
+  name: 'additional-diagrams',
+  params: {
+    name: 'AdditionalDiagrams',
+    location: 'Content',
+    component: AdditionalDiagramsAddon,
+  },
+});
+
 const plugin = createFrontendPlugin({
   pluginId: 'markdown-docs',
   extensions: [
@@ -104,6 +154,11 @@ const plugin = createFrontendPlugin({
     markmapAddon as any,
     dbmlAddon as any,
     mdxAddon as any,
+    codeLanguagesAddon as any,
+    diffTerminalAddon as any,
+    chemistryMatrixAddon as any,
+    theoremProofAlgorithmAddon as any,
+    additionalDiagramsAddon as any,
   ],
 });
 

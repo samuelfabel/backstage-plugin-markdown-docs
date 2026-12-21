@@ -101,11 +101,19 @@ Behavior:
 
 Renders Markdown text to sanitized HTML with `remark` and `rehype`. It applies the table, blockquote, code, and image styles. It is exported for custom pages that need the same Markdown rendering without the entity page wrapper.
 
+Optional props:
+
+| Parameter   | Type     | Description                                                                 |
+| ----------- | -------- | --------------------------------------------------------------------------- |
+| `entityRef` | `string` | Entity reference used to build URLs for relative links and images.        |
+| `sourcePath`| `string` | Path of the current Markdown file, used to resolve relative URLs.         |
+
 ## Built-in addon components
 
 These components are registered by the plugin and are also exported for custom modules:
 
 - `MermaidAddon`
+- `AdditionalDiagramsAddon`
 - `CopyCodeAddon`
 - `TextSizeAddon`
 - `KaTeXAddon`
@@ -117,6 +125,10 @@ These components are registered by the plugin and are also exported for custom m
 - `MarkmapAddon`
 - `DBMLAddon`
 - `MDXAddon`
+- `CodeLanguagesAddon`
+- `DiffTerminalAddon`
+- `ChemistryMatrixAddon`
+- `TheoremProofAlgorithmAddon`
 
 See the [built-in addons reference](addons.md) for their blocks and syntax.
 

@@ -189,7 +189,7 @@ export default createApp({
 });
 ```
 
-Keep the modules your app already has. The extension names must be unique inside `pluginId: 'markdown-docs'`. Use names that do not collide with the built-in addons: `mermaid`, `copy-code`, `text-size`, `katex`, `plantuml`, `d2`, `graphviz`, `vega`, `admonitions`, `markmap`, `dbml`, and `mdx`.
+Keep the modules your app already has. The extension names must be unique inside `pluginId: 'markdown-docs'`. Use names that do not collide with the built-in addons: `mermaid`, `copy-code`, `text-size`, `katex`, `plantuml`, `d2`, `graphviz`, `vega`, `admonitions`, `markmap`, `dbml`, `mdx`, `code-languages`, `diff-terminal`, `chemistry-matrix`, `theorem-proof-algorithm`, and `additional-diagrams`.
 
 ## Test the addon
 

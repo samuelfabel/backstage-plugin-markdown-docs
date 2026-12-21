@@ -3,7 +3,13 @@ import { AuthService } from '@backstage/backend-plugin-api';
 import { CatalogService } from '@backstage/plugin-catalog-node';
 import { UrlReaderService } from '@backstage/backend-plugin-api';
 import { LoggerService } from '@backstage/backend-plugin-api';
-import { listMarkdownFiles, localSource, readMarkdownFile } from './local';
+import { listMarkdownFiles, localSource, readSourceFile } from './local';
+import {
+  createLocalSnippetReader,
+  createTreeSnippetReader,
+  expandSnippets,
+  unsupportedSnippetReader,
+} from './snippets';
 
 export type RouterDeps = {
   catalog: CatalogService;
@@ -64,6 +70,10 @@ function resolveSourceUrl(entity: any): string | undefined {
 
 function isFileUrl(url: string): boolean {
   return /\.(md|mdx)$/i.test(url.split('?')[0]);
+}
+
+function isMarkdownPath(path: string): boolean {
+  return /\.(md|mdx)$/i.test(path);
 }
 
 export async function createRouter(deps: RouterDeps): Promise<Router> {
@@ -141,19 +151,32 @@ export async function createRouter(deps: RouterDeps): Promise<Router> {
 
       const local = localSource(sourceUrl);
       if (local) {
-        const buf = await readMarkdownFile(local.root, local.file ?? requestedPath);
+        const filePath = local.file ?? requestedPath;
+        const buf = await readSourceFile(local.root, filePath);
         if (!buf) {
           res.status(404).json({ error: `File not found: ${requestedPath}` });
           return;
         }
-        res.type('text/markdown').send(buf.toString('utf8'));
+        if (!isMarkdownPath(filePath)) {
+          res.send(buf);
+          return;
+        }
+        const text = await expandSnippets(
+          buf.toString('utf8'),
+          createLocalSnippetReader(local.root, filePath),
+        );
+        res.type('text/markdown').send(text);
         return;
       }
 
       if (isFileUrl(sourceUrl)) {
         const response = await urlReader.readUrl(sourceUrl);
         const buf = await response.buffer();
-        res.type('text/markdown').send(buf.toString('utf8'));
+        const text = await expandSnippets(
+          buf.toString('utf8'),
+          unsupportedSnippetReader,
+        );
+        res.type('text/markdown').send(text);
         return;
       }
 
@@ -165,7 +188,15 @@ export async function createRouter(deps: RouterDeps): Promise<Router> {
         return;
       }
       const buf = await target.content();
-      res.type('text/markdown').send(buf.toString('utf8'));
+      if (!isMarkdownPath(requestedPath)) {
+        res.send(buf);
+        return;
+      }
+      const text = await expandSnippets(
+        buf.toString('utf8'),
+        createTreeSnippetReader(files, requestedPath),
+      );
+      res.type('text/markdown').send(text);
     } catch (err: any) {
       logger.error('Failed to load docs content', { err });
       res.status(500).json({ error: err?.message ?? 'Failed to load docs content' });
