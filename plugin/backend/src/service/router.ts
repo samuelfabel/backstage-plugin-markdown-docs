@@ -35,7 +35,7 @@ const SOURCE_LOCATION = 'backstage.io/source-location';
 
 const PROVIDER_PREFIXES = ['github:', 'gitlab:', 'bitbucket:'];
 
-function resolveSourceUrl(entity: any): string | undefined {
+export function resolveSourceUrl(entity: any): string | undefined {
   const annotations = (entity?.metadata?.annotations ?? {}) as Record<string, string>;
 
   const explicit = annotations[SOURCE_ANNOTATION];
@@ -68,11 +68,11 @@ function resolveSourceUrl(entity: any): string | undefined {
   return undefined;
 }
 
-function isFileUrl(url: string): boolean {
+export function isFileUrl(url: string): boolean {
   return /\.(md|mdx)$/i.test(url.split('?')[0]);
 }
 
-function isMarkdownPath(path: string): boolean {
+export function isMarkdownPath(path: string): boolean {
   return /\.(md|mdx)$/i.test(path);
 }
 

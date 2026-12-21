@@ -21,6 +21,8 @@ export function MarkdownDocs() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | undefined>(undefined);
 
+
+
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Load file tree
@@ -86,6 +88,7 @@ export function MarkdownDocs() {
     };
   }, [entityRef, selected, fetchApi]);
 
+
   if (error) {
     return <p style={{ color: 'red' }}>{error}</p>;
   }
@@ -150,6 +153,7 @@ export function MarkdownDocs() {
               content={content}
               entityRef={entityRef}
               sourcePath={selected}
+              onSelectFile={setSelected}
             />
           ) : (
             <p>Loading…</p>

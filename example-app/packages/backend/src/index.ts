@@ -71,5 +71,9 @@ backend.add(import('@backstage/plugin-mcp-actions-backend'));
 
 backend.add(import('backstage-plugin-markdown-docs-backend'));
 
+// markdown-docs search collator
+import { searchModule } from 'backstage-plugin-markdown-docs-backend';
+backend.add(searchModule);
+
 backend.start();
 

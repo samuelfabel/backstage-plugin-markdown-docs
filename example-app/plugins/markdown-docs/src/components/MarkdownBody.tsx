@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import { makeStyles } from '@material-ui/core/styles';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
@@ -326,6 +327,7 @@ type MarkdownBodyProps = {
   content: string;
   entityRef?: string;
   sourcePath?: string;
+  onSelectFile?: (path: string) => void;
 };
 
 const RELATIVE_URL_PATTERN = /(\s(?:href|src)=")([^"]*)(")/g;
@@ -398,8 +400,27 @@ export function MarkdownBody({
   content,
   entityRef,
   sourcePath,
+  onSelectFile,
 }: MarkdownBodyProps) {
   const classes = useStyles();
+
+  function handleInternalLinkClick(event: ReactMouseEvent<HTMLDivElement>) {
+    if (!onSelectFile) return;
+    const anchor = (event.target as HTMLElement | null)?.closest('a');
+    const href = anchor?.getAttribute('href');
+    if (!href) return;
+    let url: URL;
+    try {
+      url = new URL(href, 'http://localhost');
+    } catch {
+      return;
+    }
+    if (!/\/content$/.test(url.pathname)) return;
+    const targetPath = url.searchParams.get('path');
+    if (!targetPath || !/\.(md|mdx)$/i.test(targetPath)) return;
+    event.preventDefault();
+    onSelectFile(targetPath);
+  }
   const html = useMemo(() => {
     const prepared = prepareMarkdown(content);
     return String(
@@ -416,6 +437,7 @@ export function MarkdownBody({
   return (
     <div
       className={classes.root}
+      onClick={onSelectFile ? handleInternalLinkClick : undefined}
       dangerouslySetInnerHTML={{ __html: finalHtml }}
     />
   );
