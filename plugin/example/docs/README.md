@@ -237,6 +237,16 @@ console.log(message);
 
 Inline highlighting works too: `#!js const a = 1`.
 
+## Code annotations
+
+```ts
+const answer = 42; // (1)
+console.log(answer); // (2)
+```
+
+1. Set the value.
+2. Print it.
+
 ## Snippets
 
 Include a file from the documentation source as highlighted code:

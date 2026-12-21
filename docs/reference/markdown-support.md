@@ -88,6 +88,24 @@ def greet(name):
 
 The `pre` element gets the `codehilite`, `linenums`, and `linenos` classes. Line numbers use CSS counters. They stay out of the copied text.
 
+### Code annotations
+
+A code block followed by an ordered list becomes an annotated block. Add a marker such as `# (1)` or `// (1)` to the end of a code line. The number must match the position of an item in the ordered list that follows the block. The marker comment is removed from the code. A badge shows in its place. The list is rendered below the code block.
+
+Supported comment prefixes at the end of a line: `#`, `//`, `--`, `%`, and `;`. HTML-style comments are not supported.
+
+````markdown
+```ts
+const answer = 42; // (1)
+console.log(answer); // (2)
+```
+
+1. Set the value.
+2. Print it.
+````
+
+If the markers do not match the list, the block stays as normal Markdown and the marker text remains in the code.
+
 ### Inline highlighting
 
 Use `pymdownx.inlinehilite` style inside an inline code span:
@@ -188,7 +206,7 @@ Inline syntax does not run inside code spans, fenced code blocks, HTML tags, lin
 
 These items from the MkDocs, pymdownx, and Markdown extension list still need work:
 
-- Code annotations, code folding, and code groups.
+- Code folding and code groups.
 - Embedded content and includes with filters (`pymdownx.b64`, `pymdownx.pathconverter`, `pymdownx.striphtml`) and full transclusion of Markdown content. Plain file snippets with `--8<-- "path"`, line ranges, and named sections are supported; see [Include files (snippets)](#include-files-snippets).
 - Tab blocks and other block directives (`pymdownx.blocks.tab`, `pymdownx.blocks.caption`, `pymdownx.blocks.html`, cards, badges, buttons, interactive checklists).
 - Citations, bibliography, cross references, endnotes, phonetic ruby, bidirectional text control, and auto direction.

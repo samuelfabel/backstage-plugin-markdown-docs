@@ -120,6 +120,47 @@ const useStyles = makeStyles(
       '& .markdown-docs-code-block': {
         margin: theme.spacing(1, 0),
       },
+      '& .markdown-docs-annotated-code': {
+        margin: theme.spacing(1, 0),
+      },
+      '& .markdown-docs-annotated-code > .markdown-docs-code-block': {
+        margin: 0,
+      },
+      '& .markdown-docs-annotated-code > pre': {
+        margin: 0,
+        borderBottomLeftRadius: 0,
+        borderBottomRightRadius: 0,
+      },
+      '& .markdown-docs-annotated-code .markdown-docs-code-block > pre': {
+        borderBottomLeftRadius: 0,
+        borderBottomRightRadius: 0,
+      },
+      '& .markdown-docs-annotations': {
+        margin: 0,
+        padding: '0.5rem 0.75rem 0.5rem 2rem',
+        border: `1px solid ${theme.palette.border}`,
+        borderTop: 'none',
+        borderBottomLeftRadius: 4,
+        borderBottomRightRadius: 4,
+        backgroundColor: theme.palette.background.paper,
+        fontSize: '0.9em',
+        '& li': {
+          margin: theme.spacing(0.25, 0),
+        },
+      },
+      '& .markdown-docs-annotation-marker': {
+        display: 'inline-block',
+        minWidth: '1.6em',
+        marginRight: '0.4em',
+        padding: '0 0.25em',
+        borderRadius: 999,
+        border: `1px solid ${theme.palette.border}`,
+        backgroundColor: theme.palette.type === 'dark' ? '#2a2f3a' : '#eaeef2',
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        fontSize: '0.8em',
+        lineHeight: 1.4,
+        textAlign: 'center',
+      },
       '& .markdown-docs-code-title': {
         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
         fontSize: '0.8em',
