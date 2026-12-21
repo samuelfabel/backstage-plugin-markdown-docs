@@ -4,6 +4,4 @@ export {
   createLocalSnippetReader,
   createTreeSnippetReader,
   expandSnippets,
-  languageForPath,
-  resolveSnippetPath,
 } from './service/snippets';

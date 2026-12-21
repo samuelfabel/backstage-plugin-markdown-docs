@@ -4,6 +4,10 @@ import path from 'path';
 /** Maximum size of one included file. Larger files show an error instead. */
 export const MAX_SNIPPET_BYTES = 256 * 1024;
 
+const TOO_LARGE_ERROR = `File is too large (limit ${
+  MAX_SNIPPET_BYTES / 1024
+} KB).`;
+
 export type SnippetResult = { content: string } | { error: string };
 export type SnippetReader = (requestedPath: string) => Promise<SnippetResult>;
 
@@ -19,7 +23,7 @@ export type TreeFile = {
  * Paths with a leading `/` resolve from the documentation source root.
  * Any `..` that leaves the source root is an error.
  */
-export function resolveSnippetPath(
+function resolveSnippetPath(
   docPath: string,
   snippetPath: string,
 ): { path: string } | { error: string } {
@@ -110,7 +114,7 @@ const LANGUAGE_BY_EXTENSION: Record<string, string> = {
 };
 
 /** Chooses the fence language for a file from its extension. */
-export function languageForPath(filePath: string): string {
+function languageForPath(filePath: string): string {
   const base = path.posix.basename(filePath).toLowerCase();
   const dot = base.lastIndexOf('.');
   if (dot < 0) return 'text';
@@ -198,21 +202,11 @@ export async function expandSnippets(
 }
 
 function decodeSnippet(buf: Buffer): SnippetResult {
-  if (buf.length > MAX_SNIPPET_BYTES) {
-    return {
-      error: `File is too large (limit ${Math.round(
-        MAX_SNIPPET_BYTES / 1024,
-      )} KB).`,
-    };
-  }
+  if (buf.length > MAX_SNIPPET_BYTES) return { error: TOO_LARGE_ERROR };
   if (buf.includes(0)) {
     return { error: 'File looks binary. Only text files can be included.' };
   }
   return { content: buf.toString('utf8') };
-}
-
-function isInside(root: string, target: string): boolean {
-  return target.startsWith(root + path.sep);
 }
 
 async function readLocalSnippet(
@@ -226,18 +220,12 @@ async function readLocalSnippet(
   try {
     const realRoot = await fs.realpath(root);
     const target = await fs.realpath(path.resolve(root, resolved.path));
-    if (!isInside(realRoot, target)) {
+    if (!target.startsWith(realRoot + path.sep)) {
       return { error: 'Path leaves the documentation source.' };
     }
     const info = await fs.stat(target);
     if (!info.isFile()) return { error: 'Path is not a file.' };
-    if (info.size > MAX_SNIPPET_BYTES) {
-      return {
-        error: `File is too large (limit ${Math.round(
-          MAX_SNIPPET_BYTES / 1024,
-        )} KB).`,
-      };
-    }
+    if (info.size > MAX_SNIPPET_BYTES) return { error: TOO_LARGE_ERROR };
     return decodeSnippet(await fs.readFile(target));
   } catch (err: any) {
     if (err?.code === 'ENOENT' || err?.code === 'ENOTDIR') {

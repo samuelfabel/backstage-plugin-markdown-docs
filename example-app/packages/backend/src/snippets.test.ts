@@ -6,7 +6,6 @@ import {
   createLocalSnippetReader,
   createTreeSnippetReader,
   expandSnippets,
-  resolveSnippetPath,
 } from 'backstage-plugin-markdown-docs-backend';
 
 describe('snippet includes', () => {
@@ -56,9 +55,6 @@ describe('snippet includes', () => {
 
   it('blocks path traversal and keeps the rest of the document', async () => {
     await write('../outside.ts', 'const secret = 1;\n');
-    expect(resolveSnippetPath('guide.md', '../outside.ts')).toEqual({
-      error: 'Path leaves the documentation source.',
-    });
 
     const result = await expand(
       ['--8<-- "../outside.ts"', '', 'After.'].join('\n'),
@@ -120,7 +116,6 @@ describe('snippet includes', () => {
 
   it('reads files from a remote file tree', async () => {
     const files = [
-      { path: 'docs/guide.md', content: async () => Buffer.from('') },
       {
         path: 'docs/code.py',
         content: async () => Buffer.from('print("remote")\n'),
