@@ -174,6 +174,109 @@ function directiveType(rawName: string): string {
   return ADMONITION_TYPES.has(name) ? name : '';
 }
 
+function dedentLines(lines: string[]): string[] {
+  let min = Infinity;
+  for (const line of lines) {
+    if (line.trim() === '') continue;
+    const indent = /^[ \t]*/.exec(line)?.[0].length ?? 0;
+    min = Math.min(min, indent);
+  }
+  if (!Number.isFinite(min) || min === 0) return lines;
+  return lines.map(line => (line.trim() === '' ? '' : line.slice(min)));
+}
+
+function preprocessNestedBlocks(lines: string[]): string[] {
+  if (lines.every(line => line.trim() === '')) return lines;
+  return preprocessDirectives(lines.join('\n')).split('\n');
+}
+
+function parseTabBlock(
+  rawLines: string[],
+  rawTitle: string,
+): { title: string; selected: boolean; newGroup: boolean; body: string[] } {
+  const lines = dedentLines(rawLines);
+  let selected = false;
+  let newGroup = false;
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index];
+    if (line.trim() === '') {
+      index += 1;
+      continue;
+    }
+    const option = /^\s*(new|select)\s*:\s*(true|false|yes|no|1|0)\s*$/i.exec(
+      line,
+    );
+    if (!option) break;
+    const on = /^(true|yes|1)$/i.test(option[2]);
+    if (option[1].toLowerCase() === 'new') newGroup = on;
+    else selected = on;
+    index += 1;
+  }
+  const body = lines.slice(index);
+  while (body.length > 0 && body[body.length - 1].trim() === '') body.pop();
+  return {
+    title: rawTitle.trim() || 'Tab',
+    selected,
+    newGroup,
+    body,
+  };
+}
+
+function parseHtmlHeader(raw: string): { open: string; close: string } {
+  const input = raw.trim();
+  let index = 0;
+  let tagName = 'div';
+  const tag = /^([a-zA-Z][\w-]*)/.exec(input);
+  if (tag) {
+    tagName = tag[1];
+    index = tag[0].length;
+  }
+  const classes: string[] = [];
+  const attrs: string[] = [];
+  while (index < input.length) {
+    while (index < input.length && /\s/.test(input[index])) index += 1;
+    if (index >= input.length) break;
+    const ch = input[index];
+    if (ch === '.') {
+      const match = /^[\w-]+/.exec(input.slice(index + 1));
+      if (!match) break;
+      classes.push(match[0]);
+      index += 1 + match[0].length;
+    } else if (ch === '#') {
+      const match = /^[\w-]+/.exec(input.slice(index + 1));
+      if (!match) break;
+      attrs.push(`id="${escapeHtml(match[0])}"`);
+      index += 1 + match[0].length;
+    } else if (ch === '[') {
+      const end = input.indexOf(']', index);
+      if (end === -1) break;
+      const inside = input.slice(index + 1, end);
+      const token =
+        /([a-zA-Z_:][\w:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s\]]+)))?/g;
+      let match: RegExpExecArray | null;
+      while ((match = token.exec(inside))) {
+        const name = match[1];
+        const lowered = name.toLowerCase();
+        if (lowered.startsWith('on') || lowered === 'style') continue;
+        const value = match[2] ?? match[3] ?? match[4];
+        if (value === undefined) attrs.push(escapeHtml(name));
+        else attrs.push(`${escapeHtml(name)}="${escapeHtml(value)}"`);
+      }
+      index = end + 1;
+    } else {
+      index += 1;
+    }
+  }
+  if (classes.length > 0) {
+    attrs.unshift(`class="${escapeHtml(classes.join(' '))}"`);
+  }
+  return {
+    open: `<${tagName}${attrs.length > 0 ? ` ${attrs.join(' ')}` : ''}>`,
+    close: `</${tagName}>`,
+  };
+}
+
 function preprocessDirectives(source: string): string {
   const lines = source.split('\n');
   const out: string[] = [];
@@ -231,11 +334,56 @@ function preprocessDirectives(source: string): string {
     const slashOpen = /^(\s*)\/{3,}\s*([\w-]+)\s*(?:\|\s*)?(.*)$/.exec(line);
     if (slashOpen) {
       const indent = slashOpen[1];
-      const type = directiveType(slashOpen[2]);
+      const rawName = slashOpen[2].toLowerCase();
+      const type = directiveType(rawName);
       const title = slashOpen[3].trim();
       const slashCloser = /^\s*\/{3,}\s*$/;
       const slashOpener = /^\s*\/{3,}\s*[\w-]+/;
       const end = findClosingDirective(lines, i + 1, slashOpener, slashCloser);
+      if (end !== -1 && ['tab', 'caption', 'html'].includes(rawName)) {
+        if (rawName === 'tab') {
+          const tab = parseTabBlock(lines.slice(i + 1, end), title);
+          if (tab.newGroup) out.push('<!-- markdown-docs-tab-group -->', '');
+          out.push(
+            `${indent}<div class="markdown-docs-tab${
+              tab.selected ? ' markdown-docs-tab-selected' : ''
+            }" title="${escapeHtml(tab.title)}">`,
+            '',
+            ...preprocessNestedBlocks(tab.body),
+            '',
+            `${indent}</div>`,
+            '',
+          );
+        } else if (rawName === 'caption') {
+          const prepend = title.startsWith('<');
+          out.push(
+            `${indent}<div class="markdown-docs-caption${
+              prepend ? ' markdown-docs-caption-prepend' : ''
+            }">`,
+            '',
+            ...preprocessNestedBlocks(
+              dedentLines(lines.slice(i + 1, end)),
+            ),
+            '',
+            `${indent}</div>`,
+            '',
+          );
+        } else {
+          const html = parseHtmlHeader(title);
+          out.push(
+            `${indent}${html.open}`,
+            '',
+            ...preprocessNestedBlocks(
+              dedentLines(lines.slice(i + 1, end)),
+            ),
+            '',
+            `${indent}${html.close}`,
+            '',
+          );
+        }
+        i = end;
+        continue;
+      }
       if (type && end !== -1) {
         const body = lines.slice(i + 1, end);
         if (type === 'details' || type === 'dropdown') {
@@ -1223,6 +1371,69 @@ function splitDefinitionParagraph(
   return null;
 }
 
+function trimCaptionChildren(children: any[]): any[] {
+  let start = 0;
+  let end = children.length;
+  while (
+    start < end &&
+    children[start]?.type === 'text' &&
+    !String(children[start].value).trim()
+  ) {
+    start += 1;
+  }
+  while (
+    end > start &&
+    children[end - 1]?.type === 'text' &&
+    !String(children[end - 1].value).trim()
+  ) {
+    end -= 1;
+  }
+  return children.slice(start, end);
+}
+
+function wrapCaptions(parent: any) {
+  const children: any[] = parent.children ?? [];
+  const result: any[] = [];
+
+  for (const child of children) {
+    if (isElement(child, 'div') && hasClass(child, 'markdown-docs-caption')) {
+      const prepend = hasClass(child, 'markdown-docs-caption-prepend');
+      const figcaption = element(
+        'figcaption',
+        { className: ['markdown-docs-figcaption'] },
+        trimCaptionChildren(child.children ?? []),
+      );
+      let prevIndex = result.length - 1;
+      while (
+        prevIndex >= 0 &&
+        result[prevIndex]?.type === 'text' &&
+        !String(result[prevIndex].value).trim()
+      ) {
+        prevIndex -= 1;
+      }
+      const previous = result[prevIndex];
+      if (isElement(previous)) {
+        const figure = element(
+          'figure',
+          { className: ['markdown-docs-figure'] },
+          prepend ? [figcaption, previous] : [previous, figcaption],
+        );
+        result.splice(prevIndex, result.length - prevIndex, figure);
+      } else {
+        result.push(
+          element('figure', { className: ['markdown-docs-figure'] }, [
+            figcaption,
+          ]),
+        );
+      }
+      continue;
+    }
+    result.push(child);
+  }
+
+  parent.children = result;
+}
+
 function transformParent(parent: any, ctx: ExtensionContext) {
   if (!Array.isArray(parent?.children)) return;
 
@@ -1402,6 +1613,8 @@ function transformParent(parent: any, ctx: ExtensionContext) {
       transformInlineCode(child);
     }
   }
+
+  wrapCaptions(parent);
 
   for (const child of parent.children) {
     if (!isElement(child)) continue;

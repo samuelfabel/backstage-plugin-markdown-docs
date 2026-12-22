@@ -253,6 +253,28 @@ Include a file from the documentation source as highlighted code:
 
 --8<-- "snippet-example.ts"
 
+## Block directives
+
+/// tab | First tab
+Content from the first tab.
+///
+
+/// tab | Second tab
+Content from the **second** tab.
+///
+
+/// html | div.demo-box [ title = "Demo box" ]
+Markdown works inside **HTML blocks**.
+///
+
+| Addon | Status |
+| ----- | ------ |
+| Mermaid | Ready |
+
+/// caption
+Addon status table
+///
+
 ## Markdown syntax extensions
 
 Inline: ==highlight==, x^2^, H~2~O, ^^inserted^^, ++ctrl+alt+del++, ||spoiler||, and a [[setup|wiki link]].

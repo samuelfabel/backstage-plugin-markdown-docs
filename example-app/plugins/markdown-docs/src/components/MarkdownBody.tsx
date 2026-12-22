@@ -121,6 +121,17 @@ const useStyles = makeStyles(
       '& .markdown-docs-code-block': {
         margin: theme.spacing(1, 0),
       },
+      '& .markdown-docs-figure': {
+        margin: theme.spacing(1, 0),
+      },
+      '& .markdown-docs-figure figcaption': {
+        marginTop: theme.spacing(0.5),
+        color: theme.palette.textSubtle,
+        fontSize: '0.9em',
+      },
+      '& .markdown-docs-figure figcaption p': {
+        margin: 0,
+      },
       '& .markdown-docs-fold-input': {
         position: 'absolute',
         width: 0,
@@ -388,11 +399,25 @@ const schema = {
   ...defaultSchema,
   // Keep heading ids stable, so table-of-contents links and anchor links work.
   clobberPrefix: '',
-  tagNames: [...(defaultSchema.tagNames ?? []), 'u', 'progress', 'label'],
+  tagNames: Array.from(
+    new Set([
+      ...(defaultSchema.tagNames ?? []),
+      'u',
+      'progress',
+      'label',
+      'section',
+      'article',
+      'aside',
+      'header',
+      'footer',
+      'main',
+      'nav',
+    ]),
+  ),
   attributes: {
     ...defaultSchema.attributes,
     // Keep class names for code highlighting, addons and extension styles.
-    '*': [...(defaultSchema.attributes?.['*'] ?? []), 'className'],
+    '*': [...(defaultSchema.attributes?.['*'] ?? []), 'className', 'data*'],
     progress: ['value', 'max'],
     input: ['type', 'name', 'id', 'checked', 'disabled', 'className'],
     label: ['htmlFor', 'className'],

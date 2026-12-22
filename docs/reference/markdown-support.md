@@ -40,7 +40,7 @@ Example table:
 
 ## Raw HTML
 
-Raw HTML is parsed and then sanitized with `rehype-sanitize`. The sanitizer uses the default schema with small changes: it keeps `className` on all elements (the addons need the `language-*` class on `code` elements), adds the `u` and `progress` tags, and keeps heading `id` values without a prefix so table-of-contents and anchor links work.
+Raw HTML is parsed and then sanitized with `rehype-sanitize`. The sanitizer uses the default schema with small changes: it keeps `className` and `data-*` attributes on all elements (the addons need the `language-*` class on `code` elements), adds the `u`, `progress`, `label`, and semantic HTML5 tags such as `section` and `article`, and keeps heading `id` values without a prefix so table-of-contents and anchor links work.
 
 Unsafe HTML is removed by the sanitizer. Do not rely on inline scripts, embedded frames, or custom attributes in Markdown files.
 
@@ -202,6 +202,51 @@ Display math uses a fenced block with `math`, `katex`, `latex`, or `tex`. Inline
 
 Admonitions use `!!! type "Title"`, `> [!TYPE]`, or block directives such as `:::{note}` and `/// admonition | Title`. MDX uses a fenced `mdx` block. Details are in [Add admonitions and MDX blocks](../how-to/use-admonitions-and-mdx.md).
 
+## Block directives
+
+Block directives use `/// name | argument` and end with `///`. Indentation shared by all body lines is removed, and blocks can nest.
+
+### Tab blocks
+
+`/// tab | Title` creates one content tab. Consecutive tab blocks group into one tab set, like the `=== "Title"` content tabs. Add options on the first lines of the block: `select: true` selects the tab by default, and `new: true` starts a new tab group.
+
+```markdown
+/// tab | Python
+```python
+print("hi")
+```
+///
+
+/// tab | JavaScript
+select: true
+```js
+console.log("hi");
+```
+///
+```
+
+### Captions
+
+`/// caption` directly after a block wraps that block in a `<figure>` and adds a `<figcaption>`. Caption content is Markdown. Multiple captions nest figures. Use `/// caption | <` to put the caption before the block.
+
+```markdown
+![Logo](logo.png)
+
+/// caption
+Fruit **count**
+///
+```
+
+### HTML blocks
+
+`/// html | tag .class #id [ attr = value ]` wraps Markdown in that HTML element. Selector syntax accepts classes, an ID, and bracket attributes. Event attributes and `style` are removed, and the sanitizer removes unsafe HTML.
+
+```markdown
+/// html | div.callout-box #custom [ title = "Info" ]
+Markdown **inside** a div.
+///
+```
+
 ## Syntax extensions
 
 The plugin adds these Markdown and MkDocs style features in `MarkdownBody`. No extra package is needed.
@@ -231,6 +276,9 @@ The plugin adds these Markdown and MkDocs style features in `MarkdownBody`. No e
 | Details blocks     | `/// details \| Title` and `:::{details}` blocks                             | `<details>` and `<summary>`          |
 | Callout directives | `:::{note}`, `:::{warning}`, `{.callout-tip}`, and `/// admonition \| Title` | Same boxes as the Admonitions addon  |
 | Content tabs       | `=== "Title"` with the content indented by 4 spaces                         | Tabs that group code blocks or content |
+| Tab blocks         | `/// tab | Title` blocks                                                     | Same tabs as content tabs           |
+| Captions           | `/// caption` after a block                                                  | `<figure>` with `<figcaption>`       |
+| HTML blocks        | `/// html | div .class #id [ attr = value ]`                                 | Wraps Markdown in that element       |
 
 Inline syntax does not run inside code spans, fenced code blocks, HTML tags, link targets, or `$...$` math. The attribute list accepts `class`, `id`, `title`, `target`, `rel`, `dir`, `lang`, and `data-*` keys. Other keys, including `style`, are removed by the sanitizer.
 
@@ -259,7 +307,7 @@ Use `===+ "Title"` to select a tab by default. The first tab is selected when no
 
 These items from the MkDocs, pymdownx, and Markdown extension list still need work:
 
-- Block directives such as `pymdownx.blocks.tab`, `pymdownx.blocks.caption`, `pymdownx.blocks.html`, cards, badges, buttons, and interactive checklists.
+- Cards, badges, buttons, and interactive checklists.
 - Citations, bibliography, cross references, endnotes, phonetic ruby, bidirectional text control, and auto direction.
 - `pymdownx.smartsymbols` ordinal replacements, `pymdownx.magiclink` repository references, `pymdownx.escapeall`, `pymdownx.betterem`, `md_in_html`, `nl2br`, and alphabetical or Roman fancy lists.
 - Diagram and math renderers without an addon: Kroki, Structurizr DSL, Observable Plot, MathJax, MathML, AsciiMath, Marp, MyST and Quarto full syntax, and Jupyter Markdown.
