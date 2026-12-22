@@ -121,6 +121,89 @@ const useStyles = makeStyles(
       '& .markdown-docs-code-block': {
         margin: theme.spacing(1, 0),
       },
+      '& .markdown-docs-fold-input': {
+        position: 'absolute',
+        width: 0,
+        height: 0,
+        opacity: 0,
+        margin: 0,
+        pointerEvents: 'none',
+      },
+      '& .markdown-docs-fold-label': {
+        display: 'inline-block',
+        marginTop: theme.spacing(0.5),
+        fontSize: '0.8em',
+        color: theme.palette.link,
+        cursor: 'pointer',
+        userSelect: 'none',
+      },
+      '& .markdown-docs-fold-less': {
+        display: 'none',
+      },
+      '& .markdown-docs-foldable .markdown-docs-fold-hidden': {
+        display: 'none',
+      },
+      '& .markdown-docs-fold-input:checked ~ pre .markdown-docs-fold-hidden': {
+        display: 'block',
+      },
+      '& .markdown-docs-fold-input:checked ~ .markdown-docs-fold-label .markdown-docs-fold-more':
+        {
+          display: 'none',
+        },
+      '& .markdown-docs-fold-input:checked ~ .markdown-docs-fold-label .markdown-docs-fold-less':
+        {
+          display: 'inline',
+        },
+      '& .markdown-docs-fold-input:focus-visible ~ .markdown-docs-fold-label': {
+        outline: `2px solid ${theme.palette.link}`,
+        outlineOffset: 2,
+      },
+      '& .markdown-docs-tabs': {
+        display: 'flex',
+        flexWrap: 'wrap',
+        margin: theme.spacing(1, 0),
+        border: `1px solid ${theme.palette.border}`,
+        borderRadius: 4,
+        overflow: 'hidden',
+      },
+      '& .markdown-docs-tab-input': {
+        position: 'absolute',
+        width: 0,
+        height: 0,
+        opacity: 0,
+        margin: 0,
+        pointerEvents: 'none',
+      },
+      '& .markdown-docs-tab-label': {
+        padding: theme.spacing(0.75, 1.5),
+        cursor: 'pointer',
+        fontSize: '0.85em',
+        fontWeight: 500,
+        color: theme.palette.textSubtle,
+        borderBottom: `1px solid ${theme.palette.border}`,
+        backgroundColor: theme.palette.background.paper,
+        userSelect: 'none',
+      },
+      '& .markdown-docs-tab-input:checked + .markdown-docs-tab-label': {
+        color: 'inherit',
+        borderBottom: `2px solid ${theme.palette.link}`,
+        backgroundColor:
+          theme.palette.type === 'dark' ? '#1b2330' : '#f0f6ff',
+      },
+      '& .markdown-docs-tab-input:focus-visible + .markdown-docs-tab-label': {
+        outline: `2px solid ${theme.palette.link}`,
+        outlineOffset: -2,
+      },
+      '& .markdown-docs-tab-content': {
+        display: 'none',
+        width: '100%',
+        padding: theme.spacing(0, 1.5),
+        boxSizing: 'border-box',
+      },
+      '& .markdown-docs-tab-input:checked + .markdown-docs-tab-label + .markdown-docs-tab-content':
+        {
+          display: 'block',
+        },
       '& .markdown-docs-annotated-code': {
         margin: theme.spacing(1, 0),
       },
@@ -305,13 +388,18 @@ const schema = {
   ...defaultSchema,
   // Keep heading ids stable, so table-of-contents links and anchor links work.
   clobberPrefix: '',
-  tagNames: [...(defaultSchema.tagNames ?? []), 'u', 'progress'],
+  tagNames: [...(defaultSchema.tagNames ?? []), 'u', 'progress', 'label'],
   attributes: {
     ...defaultSchema.attributes,
     // Keep class names for code highlighting, addons and extension styles.
     '*': [...(defaultSchema.attributes?.['*'] ?? []), 'className'],
     progress: ['value', 'max'],
+    input: ['type', 'name', 'id', 'checked', 'disabled', 'className'],
+    label: ['htmlFor', 'className'],
   },
+  // The default schema forces inputs to be disabled checkboxes. Tabs and code
+  // folding need enabled radio buttons and checkboxes.
+  required: { ...defaultSchema.required, input: {} },
 };
 
 const processor = unified()

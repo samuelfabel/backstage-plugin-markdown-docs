@@ -130,10 +130,11 @@ Footnotes (`[^1]` and `[^1]: text`) are part of GitHub Flavored Markdown and
 need no addon. Heading ids, table of contents, abbreviations, definition lists, underline,
 mark, insert, superscript, subscript, keyboard keys, spoilers, wiki links,
 attribute lists, critic markup, emoji shortcodes, smart symbols, progress bars,
-details blocks, and callout directives also work without an addon. Fenced code
+content tabs, details blocks, and callout directives also work without an addon.
+Fenced code
 blocks are highlighted with a built-in highlighter, including titles, line
-numbers, highlighted lines, line wrap, `codehilite`/`linenums` classes, tilde
-fences, and inline `#!lang` highlighting. A code block followed by an ordered
+numbers, highlighted lines, line wrap, `fold` folding, `codehilite`/`linenums`
+classes, tilde fences, and inline `#!lang` highlighting. A code block followed by an ordered
 list can use `# (1)`, `// (1)`, `-- (1)`, `% (1)`, or `; (1)` markers for code
 annotations. Files from the documentation source
 can be included with `--8<-- "path"` on its own line. Append `:2:4` for a line

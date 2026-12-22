@@ -19,6 +19,7 @@ export type FenceOptions = {
   hlLines: number[];
   linewrap: boolean;
   codehilite: boolean;
+  fold?: number;
 };
 
 export type MarkdownExtensionData = {
@@ -278,6 +279,96 @@ function preprocessTocMarker(source: string): string {
   });
 }
 
+const TAB_HEADER = /^={3}([+!]{0,2})\s+"([^"]+)"\s*$/;
+
+function preprocessTabs(source: string): string {
+  const lines = source.split('\n');
+  const out: string[] = [];
+  let fence: { char: string; len: number } | null = null;
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    if (fence) {
+      out.push(line);
+      const close = new RegExp(`^\\s*${fence.char}{${fence.len},}\\s*$`);
+      if (close.test(line)) fence = null;
+      i += 1;
+      continue;
+    }
+    const open = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (open) {
+      fence = { char: open[1][0], len: open[1].length };
+      out.push(line);
+      i += 1;
+      continue;
+    }
+    if (!TAB_HEADER.test(line)) {
+      out.push(line);
+      i += 1;
+      continue;
+    }
+
+    // Consecutive `=== "Title"` sections form one tab group. `===!` starts
+    // a new group, and the comment keeps the groups apart in the HTML tree.
+    out.push('<!-- markdown-docs-tab-group -->', '');
+    let j = i;
+    while (j < lines.length) {
+      const header = TAB_HEADER.exec(lines[j]);
+      if (!header) break;
+      const selected = header[1].includes('+');
+      const title = header[2];
+      j += 1;
+      const body: string[] = [];
+      while (j < lines.length) {
+        const current = lines[j];
+        if (current.trim() === '') {
+          body.push('');
+          j += 1;
+          continue;
+        }
+        if (/^(?: {4}|\t)/.test(current)) {
+          body.push(current.replace(/^(?: {4}|\t)/, ''));
+          j += 1;
+          continue;
+        }
+        break;
+      }
+      while (body.length > 0 && body[body.length - 1] === '') body.pop();
+      out.push(
+        `<div class="markdown-docs-tab${
+          selected ? ' markdown-docs-tab-selected' : ''
+        }" title="${escapeHtml(title)}">`,
+        '',
+        ...body,
+        '',
+        '</div>',
+        '',
+      );
+      if (j < lines.length) {
+        const next = TAB_HEADER.exec(lines[j]);
+        if (next && !next[1].includes('!')) continue;
+      }
+      break;
+    }
+    i = j;
+  }
+
+  return out.join('\n');
+}
+
+const DEFAULT_FOLD_LINES = 10;
+
+function parseFoldOption(value: string | undefined): number | undefined {
+  if (value === undefined) return DEFAULT_FOLD_LINES;
+  const lowered = value.trim().toLowerCase();
+  if (lowered === '0' || lowered === 'false' || lowered === 'none') {
+    return undefined;
+  }
+  const count = Number.parseInt(lowered, 10);
+  return Number.isFinite(count) && count > 0 ? count : DEFAULT_FOLD_LINES;
+}
+
 function inlineAttributes(attrs: string): string {
   const cleaned = attrs.replace(/^\s*:\s*/, '');
   const parts: string[] = [];
@@ -456,6 +547,8 @@ function parseFenceInfo(info: string): FenceOptions {
       options.linewrap = !off;
     } else if (key === 'codehilite') {
       options.codehilite = !off;
+    } else if (key === 'fold' || key === 'collapse' || key === 'data-fold') {
+      options.fold = off ? undefined : parseFoldOption(value);
     } else if (!options.language) {
       options.language = dot ? rawKey.slice(1) : rawKey;
     }
@@ -543,6 +636,7 @@ export function prepareMarkdown(source: string): {
   markdown = stripFrontmatter(markdown);
   const extracted = extractAbbreviations(markdown);
   markdown = preprocessDirectives(extracted.markdown);
+  markdown = preprocessTabs(markdown);
   markdown = preprocessFancyLists(markdown);
   markdown = preprocessTocMarker(markdown);
   markdown = transformInline(markdown);
@@ -611,9 +705,15 @@ function applyAttributeList(node: any, raw: string) {
     } else if (['title', 'target', 'rel', 'dir', 'lang'].includes(key)) {
       if (value !== undefined) node.properties[key] = value;
     } else if (
-      ['linenums', 'linenos', 'line_numbers', 'hl_lines', 'linewrap'].includes(
-        key,
-      )
+      [
+        'linenums',
+        'linenos',
+        'line_numbers',
+        'hl_lines',
+        'linewrap',
+        'fold',
+        'collapse',
+      ].includes(key)
     ) {
       node.properties[key] = value === undefined ? 'true' : value;
     } else if (key.startsWith('data-') && value !== undefined) {
@@ -765,8 +865,9 @@ function replaceAbbreviations(
 type ExtensionContext = {
   headings: Array<{ id: string; level: number; text: string }>;
   usedIds: Set<string>;
-  fences: FenceOptions[];
-  fenceIndex: number;
+  foldIndex: number;
+  tabGroupIndex: number;
+  fenceForPre: WeakMap<object, FenceOptions>;
 };
 
 function classList(node: any): string[] {
@@ -858,15 +959,7 @@ function transformCodePre(
   if (!languageClass) return pre;
   const language = languageClass.slice('language-'.length).toLowerCase();
 
-  let fence: FenceOptions | undefined;
-  while (ctx.fenceIndex < ctx.fences.length) {
-    const candidate = ctx.fences[ctx.fenceIndex];
-    ctx.fenceIndex += 1;
-    if (candidate.language.toLowerCase() === language) {
-      fence = candidate;
-      break;
-    }
-  }
+  const fence = ctx.fenceForPre.get(pre);
 
   const preClasses = classList(pre);
   const allClasses = new Set([...preClasses, ...codeClasses]);
@@ -889,6 +982,16 @@ function transformCodePre(
   );
   const hlLines = new Set([...(fence?.hlLines ?? []), ...attrLines]);
 
+  let foldLines = fence?.fold;
+  if (foldLines === undefined) {
+    const attrFold = pre.properties.fold ?? pre.properties.collapse;
+    if (typeof attrFold === 'string') {
+      foldLines = parseFoldOption(attrFold);
+    } else if (hasOption('fold') || hasOption('collapse')) {
+      foldLines = DEFAULT_FOLD_LINES;
+    }
+  }
+
   const source = annotation?.source ?? textOf(code);
   const tokens = highlightCode(source, language);
   const lines: HighlightToken[][] = [[]];
@@ -909,9 +1012,15 @@ function transformCodePre(
     lines.pop();
   }
 
+  const foldActive =
+    foldLines !== undefined && foldLines > 0 && lines.length > foldLines;
+
   code.children = lines.map((lineTokens, index) => {
     const classes = ['markdown-docs-code-line'];
     if (hlLines.has(index + 1)) classes.push('hl');
+    if (foldActive && foldLines !== undefined && index + 1 > foldLines) {
+      classes.push('markdown-docs-fold-hidden');
+    }
     const children = tokensToNodes(lineTokens);
     const marker = annotation?.markers.get(index);
     if (marker !== undefined) {
@@ -937,15 +1046,121 @@ function transformCodePre(
   if (linewrap) classes.add('linewrap');
   pre.properties.className = Array.from(classes);
 
+  if (!title && !foldActive) return pre;
+
+  const wrapperClasses = ['markdown-docs-code-block'];
+  if (foldActive) wrapperClasses.push('markdown-docs-foldable');
+  const children: any[] = [];
   if (title) {
-    return element('div', { className: ['markdown-docs-code-block'] }, [
+    children.push(
       element('div', { className: ['markdown-docs-code-title'] }, [
         textNode(title),
       ]),
-      pre,
-    ]);
+    );
   }
-  return pre;
+  if (foldActive && foldLines !== undefined) {
+    const foldId = `markdown-docs-fold-${ctx.foldIndex}`;
+    ctx.foldIndex += 1;
+    const input = element('input', {
+      type: 'checkbox',
+      id: foldId,
+      className: ['markdown-docs-fold-input'],
+    });
+    const label = element(
+      'label',
+      { htmlFor: foldId, className: ['markdown-docs-fold-label'] },
+      [
+        element('span', { className: ['markdown-docs-fold-more'] }, [
+          textNode(`Show all (${lines.length} lines)`),
+        ]),
+        element('span', { className: ['markdown-docs-fold-less'] }, [
+          textNode('Show less'),
+        ]),
+      ],
+    );
+    children.push(input, pre, label);
+  } else {
+    children.push(pre);
+  }
+  return element('div', { className: wrapperClasses }, children);
+}
+
+function groupTabs(parent: any, ctx: ExtensionContext) {
+  const children: any[] = parent.children ?? [];
+  const result: any[] = [];
+  let index = 0;
+
+  while (index < children.length) {
+    const child = children[index];
+    if (!isElement(child, 'div') || !hasClass(child, 'markdown-docs-tab')) {
+      result.push(child);
+      index += 1;
+      continue;
+    }
+    const tabs: any[] = [];
+    while (index < children.length) {
+      const current = children[index];
+      if (isElement(current, 'div') && hasClass(current, 'markdown-docs-tab')) {
+        tabs.push(current);
+        index += 1;
+        continue;
+      }
+      if (current?.type === 'text' && String(current.value).trim() === '') {
+        let next = index + 1;
+        while (
+          next < children.length &&
+          children[next]?.type === 'text' &&
+          String(children[next].value).trim() === ''
+        ) {
+          next += 1;
+        }
+        if (
+          next < children.length &&
+          isElement(children[next], 'div') &&
+          hasClass(children[next], 'markdown-docs-tab')
+        ) {
+          index = next;
+          continue;
+        }
+      }
+      break;
+    }
+    const groupName = `markdown-docs-tabs-${ctx.tabGroupIndex}`;
+    ctx.tabGroupIndex += 1;
+    let selectedIndex = tabs.findIndex(tab =>
+      hasClass(tab, 'markdown-docs-tab-selected'),
+    );
+    if (selectedIndex < 0) selectedIndex = 0;
+    const tabChildren: any[] = [];
+    tabs.forEach((tab, tabIndex) => {
+      const id = `${groupName}-${tabIndex}`;
+      const input = element('input', {
+        type: 'radio',
+        name: groupName,
+        id,
+        className: ['markdown-docs-tab-input'],
+      });
+      if (tabIndex === selectedIndex) input.properties.checked = true;
+      const title =
+        typeof tab.properties.title === 'string' ? tab.properties.title : '';
+      const label = element(
+        'label',
+        { htmlFor: id, className: ['markdown-docs-tab-label'] },
+        [textNode(title)],
+      );
+      const content = element(
+        'div',
+        { className: ['markdown-docs-tab-content'] },
+        tab.children ?? [],
+      );
+      tabChildren.push(input, label, content);
+    });
+    result.push(
+      element('div', { className: ['markdown-docs-tabs'] }, tabChildren),
+    );
+  }
+
+  parent.children = result;
 }
 
 function nextAnnotationList(
@@ -1010,6 +1225,8 @@ function splitDefinitionParagraph(
 
 function transformParent(parent: any, ctx: ExtensionContext) {
   if (!Array.isArray(parent?.children)) return;
+
+  groupTabs(parent, ctx);
 
   // Heading trailing attributes: `## Title {: #id .class}`.
   for (const child of parent.children) {
@@ -1199,14 +1416,50 @@ function transformParent(parent: any, ctx: ExtensionContext) {
   }
 }
 
+function assignFences(
+  node: any,
+  fences: FenceOptions[],
+  state: { index: number },
+  map: WeakMap<object, FenceOptions>,
+) {
+  if (!node) return;
+  if (isElement(node, 'pre')) {
+    const code = (node.children ?? []).find((child: any) =>
+      isElement(child, 'code'),
+    );
+    const languageClass = classList(code).find(name =>
+      name.startsWith('language-'),
+    );
+    if (languageClass) {
+      const language = languageClass.slice('language-'.length).toLowerCase();
+      while (state.index < fences.length) {
+        const candidate = fences[state.index];
+        state.index += 1;
+        if (candidate.language.toLowerCase() === language) {
+          map.set(node, candidate);
+          break;
+        }
+      }
+    }
+    return;
+  }
+  for (const child of node.children ?? []) {
+    assignFences(child, fences, state, map);
+  }
+}
+
 export const rehypeMarkdownExtensions: Plugin = () => {
   return (tree: any, file: any) => {
     const abbreviations: Abbreviation[] = file?.data?.abbreviations ?? [];
+    const fences: FenceOptions[] = file?.data?.fences ?? [];
+    const fenceForPre = new WeakMap<object, FenceOptions>();
+    assignFences(tree, fences, { index: 0 }, fenceForPre);
     const ctx: ExtensionContext = {
       headings: [],
       usedIds: new Set<string>(),
-      fences: file?.data?.fences ?? [],
-      fenceIndex: 0,
+      foldIndex: 0,
+      tabGroupIndex: 0,
+      fenceForPre,
     };
     transformParent(tree, ctx);
     replaceAbbreviations(tree, abbreviations, false);

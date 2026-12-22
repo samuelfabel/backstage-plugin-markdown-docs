@@ -74,6 +74,7 @@ Options use the `pymdownx.highlight` and `superfences` style in the fence info s
 | Highlight lines | ` ```js hl_lines="1 3-4" `                      | Marked rows (class `hl`)                         |
 | Line wrap       | ` ```js linewrap `                              | Long lines wrap at the page width                |
 | CodeHilite      | ` ```js codehilite `                            | Adds the `codehilite` class to the `pre` element |
+| Fold            | ` ```js fold ` or ` ```js fold="5" `            | Shows the first 10 lines (or 5) with a Show all toggle |
 
 You can also add the options with an attribute list after the block. This matches the Python-Markdown `codehilite` and `attr_list` style:
 
@@ -87,6 +88,12 @@ def greet(name):
 ````
 
 The `pre` element gets the `codehilite`, `linenums`, and `linenos` classes. Line numbers use CSS counters. They stay out of the copied text.
+
+### Code folding
+
+Add `fold` to the fence info string to fold a long code block. By default the block shows the first 10 lines and a `Show all` toggle below the code reveals the rest. Use `fold="N"` or `fold=N` to show N lines instead. You can also add `fold` or `fold="N"` in an attribute list after the block, for example `{: fold="5" }`. `collapse` is an alias for `fold`.
+
+A block with N lines or fewer stays open and has no toggle. `fold="0"` disables folding. The folded toggle also works on blocks with a title, line numbers, and highlighted lines.
 
 ### Code annotations
 
@@ -199,16 +206,37 @@ The plugin adds these Markdown and MkDocs style features in `MarkdownBody`. No e
 | Fancy lists        | `1)` and `#.` ordered markers                                                | Normal ordered list                  |
 | Details blocks     | `/// details \| Title` and `:::{details}` blocks                             | `<details>` and `<summary>`          |
 | Callout directives | `:::{note}`, `:::{warning}`, `{.callout-tip}`, and `/// admonition \| Title` | Same boxes as the Admonitions addon  |
+| Content tabs       | `=== "Title"` with the content indented by 4 spaces                         | Tabs that group code blocks or content |
 
 Inline syntax does not run inside code spans, fenced code blocks, HTML tags, link targets, or `$...$` math. The attribute list accepts `class`, `id`, `title`, `target`, `rel`, `dir`, `lang`, and `data-*` keys. Other keys, including `style`, are removed by the sanitizer.
+
+### Content tabs and code groups
+
+Consecutive `=== "Title"` sections form one tab group. Each section starts with the header line and holds Markdown indented by four spaces or one tab. This groups code blocks or other content under tabs:
+
+````markdown
+=== "Python"
+    ```python
+    def greet():
+        return "hi"
+    ```
+
+=== "JavaScript"
+    ```js
+    function greet() {
+      return "hi";
+    }
+    ```
+````
+
+Use `===+ "Title"` to select a tab by default. The first tab is selected when no tab has `+`. Use `===! "Title"` to start a new group when two groups would otherwise touch. Headers inside a fenced code block stay as code. One tab renders one panel at a time, and the tabs work with the keyboard.
 
 ## Not supported yet
 
 These items from the MkDocs, pymdownx, and Markdown extension list still need work:
 
-- Code folding and code groups.
 - Embedded content and includes with filters (`pymdownx.b64`, `pymdownx.pathconverter`, `pymdownx.striphtml`) and full transclusion of Markdown content. Plain file snippets with `--8<-- "path"`, line ranges, and named sections are supported; see [Include files (snippets)](#include-files-snippets).
-- Tab blocks and other block directives (`pymdownx.blocks.tab`, `pymdownx.blocks.caption`, `pymdownx.blocks.html`, cards, badges, buttons, interactive checklists).
+- Block directives such as `pymdownx.blocks.tab`, `pymdownx.blocks.caption`, `pymdownx.blocks.html`, cards, badges, buttons, and interactive checklists.
 - Citations, bibliography, cross references, endnotes, phonetic ruby, bidirectional text control, and auto direction.
 - `pymdownx.smartsymbols` ordinal replacements, `pymdownx.magiclink` repository references, `pymdownx.escapeall`, `pymdownx.betterem`, `md_in_html`, `nl2br`, and alphabetical or Roman fancy lists.
 - Diagram and math renderers without an addon: Kroki, Structurizr DSL, Observable Plot, MathJax, MathML, AsciiMath, Marp, MyST and Quarto full syntax, and Jupyter Markdown.

@@ -14,7 +14,8 @@
 - Lists the `.md` and `.mdx` files in a local folder, a single file, a remote tree, or a remote file.
 - Resolves the source from `markdown-docs/source`, `backstage.io/techdocs-ref`, or `backstage.io/source-location`.
 - Renders GitHub Flavored Markdown, tables, task lists, footnotes, raw HTML (sanitized), and fenced code blocks.
-- Adds Markdown syntax extensions without an addon: frontmatter, heading ids, table of contents, abbreviations, definition lists, underline, highlight, insert, superscript, subscript, keyboard keys, spoilers, wiki links, attribute lists, critic markup, emoji shortcodes, smart symbols, progress bars, details blocks, and callout directives.
+- Adds Markdown syntax extensions without an addon: frontmatter, heading ids, table of contents, abbreviations, definition lists, underline, highlight, insert, superscript, subscript, keyboard keys, spoilers, wiki links, attribute lists, critic markup, emoji shortcodes, smart symbols, progress bars, content tabs, details blocks, and callout directives.
+- Folds long code blocks with `fold` or `fold="N"` and groups code blocks or content in tabs with `=== "Title"` sections.
 - Highlights fenced code blocks with a built-in highlighter: language classes, code titles, line numbers, highlighted lines, line wrap, `codehilite` and `linenums` classes, tilde fences, and inline highlighting with `#!lang`.
 - Highlights R, Julia, MATLAB, diff, and terminal blocks through the CodeLanguages and DiffTerminal addons.
 - Includes files or parts of files from the documentation source with `--8<-- "path"` as highlighted code blocks. Paths are relative to the Markdown file or start at the source root with `/`. You can select lines, ranges, or named sections; traversal, missing files, binary files, and files above 256 KB show a visible error.
