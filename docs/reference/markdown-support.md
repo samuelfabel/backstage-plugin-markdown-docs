@@ -437,6 +437,8 @@ Alphabetical and Roman fancy lists use `a.`, `A.`, `a)`, `A)`, `i.`, `iv.`, and 
 a. Alpha one
 b. Alpha two
 
+A Roman list:
+
 i. Roman one
 ii. Roman two
 ```

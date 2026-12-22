@@ -26,13 +26,13 @@ test('renders smart symbols, magic links, escaped text, md_in_html, line breaks,
   );
   const mention = links.locator('a.magiclink', { hasText: '@octocat' });
   await expect(mention).toHaveAttribute('href', 'https://github.com/octocat');
-  const repository = links.locator('a.magiclink', { hasText: '@octocat/docs' });
+  const repository = links.locator('a.magiclink', { hasText: 'octocat/docs' });
   await expect(repository).toHaveAttribute(
     'href',
     'https://github.com/octocat/docs',
   );
 
-  const escaped = page.locator('p', { hasText: 'Escaped' });
+  const escaped = page.locator('p', { hasText: 'Escaped text:' });
   await expect(escaped).toContainText('We\u00a0can\u00a0escape');
   await expect(escaped).toContainText('*not italic*');
   await expect(escaped.locator('em')).toHaveCount(0);
