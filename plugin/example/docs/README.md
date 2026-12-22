@@ -275,6 +275,26 @@ Markdown works inside **HTML blocks**.
 Addon status table
 ///
 
+## Cards, badges, buttons, and checklists
+
+/// card | Documentation card
+Card body with **Markdown** and a badge [!badge New].
+///
+
+/// card | Checklist card
+- [ ] First task
+- [x] Second task
+///
+
+[!badge Stable]{.success} [!badge Warning]{.warning} [!badge Error]{.danger}
+
+[Docs button](https://backstage.io/docs){.md-button}
+
+[!button--primary Primary button](https://backstage.io/docs)
+
+- [ ] Clickable task
+- [x] Done task
+
 ## Markdown syntax extensions
 
 Inline: ==highlight==, x^2^, H~2~O, ^^inserted^^, ++ctrl+alt+del++, ||spoiler||, and a [[setup|wiki link]].

@@ -23,7 +23,7 @@ The plugin does not rewrite links or image paths inside Markdown files. Use URLs
 The plugin enables `remark-gfm`. This adds:
 
 - Tables, including column alignment.
-- Task lists with `- [ ]` and `- [x]`.
+- Task lists with `- [ ]` and `- [x]`. The checkboxes are clickable in the page.
 - Strikethrough with `~~text~~`.
 - Autolink literals.
 - Footnotes with `[^1]` and `[^1]: text`.
@@ -279,6 +279,10 @@ The plugin adds these Markdown and MkDocs style features in `MarkdownBody`. No e
 | Tab blocks         | `/// tab | Title` blocks                                                     | Same tabs as content tabs           |
 | Captions           | `/// caption` after a block                                                  | `<figure>` with `<figcaption>`       |
 | HTML blocks        | `/// html | div .class #id [ attr = value ]`                                 | Wraps Markdown in that element       |
+| Cards              | `/// card | Title` blocks, grouped into a grid                               | Card panels with a title and Markdown body |
+| Badges             | `[!badge Text]` or `[!badge Text]{.success}`                                 | Inline badge with a variant           |
+| Buttons            | `[Label](url){.md-button}` or `[!button Label](url)`                         | Styled link button                    |
+| Clickable tasks    | `- [ ]` and `- [x]` task lists                                               | Enabled checkboxes that toggle        |
 
 Inline syntax does not run inside code spans, fenced code blocks, HTML tags, link targets, or `$...$` math. The attribute list accepts `class`, `id`, `title`, `target`, `rel`, `dir`, `lang`, and `data-*` keys. Other keys, including `style`, are removed by the sanitizer.
 
@@ -303,11 +307,41 @@ Consecutive `=== "Title"` sections form one tab group. Each section starts with 
 
 Use `===+ "Title"` to select a tab by default. The first tab is selected when no tab has `+`. Use `===! "Title"` to start a new group when two groups would otherwise touch. Headers inside a fenced code block stay as code. One tab renders one panel at a time, and the tabs work with the keyboard.
 
+### Cards, badges, buttons, and clickable checklists
+
+`/// card | Title` creates a card with a title and a Markdown body. Consecutive card blocks form one grid. Add `new: true` on the first line of a card to start a new grid. Cards accept nested blocks such as tabs, lists, and admonitions.
+
+```markdown
+/// card | Documentation card
+Card body with **Markdown**.
+///
+```
+
+`[!badge Text]` creates an inline badge. Add an attribute list to change its color: `.success`, `.warning`, `.danger`, or `.info`.
+
+```markdown
+[!badge New] [!badge Stable]{.success}
+```
+
+A link with the `.md-button` class becomes a button. Add `.md-button--primary` for a filled primary button. The `[!button Label](url)` shortcut also creates a button, and `[!button--primary Label](url)` creates a primary button.
+
+```markdown
+[Read the guide](https://backstage.io/docs){.md-button}
+[Open API](https://backstage.io/docs){.md-button .md-button--primary}
+[!button Shortcut](https://backstage.io/docs)
+```
+
+GFM task lists with `- [ ]` and `- [x]` render enabled checkboxes. Click a checkbox to toggle it. The change stays in the current page; it is not saved.
+
+```markdown
+- [ ] Open task
+- [x] Done task
+```
+
 ## Not supported yet
 
 These items from the MkDocs, pymdownx, and Markdown extension list still need work:
 
-- Cards, badges, buttons, and interactive checklists.
 - Citations, bibliography, cross references, endnotes, phonetic ruby, bidirectional text control, and auto direction.
 - `pymdownx.smartsymbols` ordinal replacements, `pymdownx.magiclink` repository references, `pymdownx.escapeall`, `pymdownx.betterem`, `md_in_html`, `nl2br`, and alphabetical or Roman fancy lists.
 - Diagram and math renderers without an addon: Kroki, Structurizr DSL, Observable Plot, MathJax, MathML, AsciiMath, Marp, MyST and Quarto full syntax, and Jupyter Markdown.

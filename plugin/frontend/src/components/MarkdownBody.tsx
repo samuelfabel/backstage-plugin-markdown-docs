@@ -121,6 +121,96 @@ const useStyles = makeStyles(
       '& .markdown-docs-code-block': {
         margin: theme.spacing(1, 0),
       },
+      '& .markdown-docs-cards': {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+        gap: theme.spacing(1.5),
+        margin: theme.spacing(1.5, 0),
+      },
+      '& .markdown-docs-card': {
+        border: `1px solid ${theme.palette.border}`,
+        borderRadius: 6,
+        padding: theme.spacing(1.5),
+        backgroundColor: theme.palette.background.paper,
+        '& > :last-child': {
+          marginBottom: 0,
+        },
+      },
+      '& .markdown-docs-card-title': {
+        fontWeight: 600,
+        marginBottom: theme.spacing(0.75),
+      },
+      '& .markdown-docs-badge': {
+        display: 'inline-block',
+        padding: '0.1em 0.55em',
+        borderRadius: 999,
+        border: `1px solid ${theme.palette.border}`,
+        backgroundColor:
+          theme.palette.type === 'dark' ? '#2d333b' : '#eaeef2',
+        color: theme.palette.text.primary,
+        fontSize: '0.78em',
+        fontWeight: 600,
+        lineHeight: 1.5,
+        verticalAlign: 'middle',
+      },
+      '& .markdown-docs-badge.success': {
+        borderColor: theme.palette.type === 'dark' ? '#2ea043' : '#82d39b',
+        backgroundColor: theme.palette.type === 'dark' ? '#12361d' : '#dafbe1',
+        color: theme.palette.type === 'dark' ? '#aff5b4' : '#116329',
+      },
+      '& .markdown-docs-badge.warning': {
+        borderColor: theme.palette.type === 'dark' ? '#bb8009' : '#e3b341',
+        backgroundColor: theme.palette.type === 'dark' ? '#3b2e00' : '#fff8c5',
+        color: theme.palette.type === 'dark' ? '#f2cc60' : '#7d4e00',
+      },
+      '& .markdown-docs-badge.danger': {
+        borderColor: theme.palette.type === 'dark' ? '#f85149' : '#ff8182',
+        backgroundColor: theme.palette.type === 'dark' ? '#4b1113' : '#ffebe9',
+        color: theme.palette.type === 'dark' ? '#ffdcd7' : '#a40e26',
+      },
+      '& .markdown-docs-badge.info': {
+        borderColor: theme.palette.type === 'dark' ? '#58a6ff' : '#80ccff',
+        backgroundColor: theme.palette.type === 'dark' ? '#0c2d6b' : '#ddf4ff',
+        color: theme.palette.type === 'dark' ? '#b6e3ff' : '#0550ae',
+      },
+      '& a.md-button, & .md-button': {
+        display: 'inline-block',
+        padding: theme.spacing(0.75, 1.5),
+        border: `1px solid ${theme.palette.link}`,
+        borderRadius: 4,
+        color: theme.palette.link,
+        fontWeight: 600,
+        lineHeight: 1.2,
+        textDecoration: 'none',
+        '&:hover': {
+          backgroundColor: theme.palette.type === 'dark' ? '#1b2330' : '#f0f6ff',
+        },
+        '&:focus-visible': {
+          outline: `2px solid ${theme.palette.link}`,
+          outlineOffset: 2,
+        },
+      },
+      '& a.md-button--primary, & .md-button--primary': {
+        backgroundColor: theme.palette.link,
+        borderColor: theme.palette.link,
+        color: theme.palette.type === 'dark' ? '#0d1117' : '#ffffff',
+        '&:hover': {
+          backgroundColor: theme.palette.link,
+          opacity: 0.9,
+        },
+      },
+      '& .markdown-docs-task-list': {
+        paddingLeft: theme.spacing(2.5),
+      },
+      '& .markdown-docs-task-item': {
+        listStyle: 'none',
+        margin: theme.spacing(0.25, 0),
+      },
+      '& .markdown-docs-task-checkbox': {
+        marginRight: theme.spacing(0.75),
+        verticalAlign: 'middle',
+        cursor: 'pointer',
+      },
       '& .markdown-docs-figure': {
         margin: theme.spacing(1, 0),
       },
@@ -421,6 +511,8 @@ const schema = {
     progress: ['value', 'max'],
     input: ['type', 'name', 'id', 'checked', 'disabled', 'className'],
     label: ['htmlFor', 'className'],
+    // The default schema restricts li class names to `task-list-item`.
+    li: ['className'],
   },
   // The default schema forces inputs to be disabled checkboxes. Tabs and code
   // folding need enabled radio buttons and checkboxes.

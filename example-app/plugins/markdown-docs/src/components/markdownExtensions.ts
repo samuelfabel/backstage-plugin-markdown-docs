@@ -223,6 +223,29 @@ function parseTabBlock(
   };
 }
 
+function parseCardBlock(
+  rawLines: string[],
+  rawTitle: string,
+): { title: string; newGroup: boolean; body: string[] } {
+  const lines = dedentLines(rawLines);
+  let newGroup = false;
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index];
+    if (line.trim() === '') {
+      index += 1;
+      continue;
+    }
+    const option = /^\s*new\s*:\s*(true|false|yes|no|1|0)\s*$/i.exec(line);
+    if (!option) break;
+    newGroup = /^(true|yes|1)$/i.test(option[1]);
+    index += 1;
+  }
+  const body = lines.slice(index);
+  while (body.length > 0 && body[body.length - 1].trim() === '') body.pop();
+  return { title: rawTitle.trim(), newGroup, body };
+}
+
 function parseHtmlHeader(raw: string): { open: string; close: string } {
   const input = raw.trim();
   let index = 0;
@@ -340,8 +363,23 @@ function preprocessDirectives(source: string): string {
       const slashCloser = /^\s*\/{3,}\s*$/;
       const slashOpener = /^\s*\/{3,}\s*[\w-]+/;
       const end = findClosingDirective(lines, i + 1, slashOpener, slashCloser);
-      if (end !== -1 && ['tab', 'caption', 'html'].includes(rawName)) {
-        if (rawName === 'tab') {
+      if (end !== -1 && ['tab', 'caption', 'html', 'card'].includes(rawName)) {
+        if (rawName === 'card') {
+          const card = parseCardBlock(lines.slice(i + 1, end), title);
+          if (card.newGroup) {
+            out.push('<!-- markdown-docs-card-group -->', '');
+          }
+          out.push(
+            `${indent}<div class="markdown-docs-card"${
+              card.title ? ` title="${escapeHtml(card.title)}"` : ''
+            }>`,
+            '',
+            ...preprocessNestedBlocks(card.body),
+            '',
+            `${indent}</div>`,
+            '',
+          );
+        } else if (rawName === 'tab') {
           const tab = parseTabBlock(lines.slice(i + 1, end), title);
           if (tab.newGroup) out.push('<!-- markdown-docs-tab-group -->', '');
           out.push(
@@ -517,8 +555,9 @@ function parseFoldOption(value: string | undefined): number | undefined {
   return Number.isFinite(count) && count > 0 ? count : DEFAULT_FOLD_LINES;
 }
 
-function inlineAttributes(attrs: string): string {
+function inlineAttributes(attrs: string, baseClass?: string): string {
   const cleaned = attrs.replace(/^\s*:\s*/, '');
+  const classes: string[] = baseClass ? [baseClass] : [];
   const parts: string[] = [];
   const token = /([#.]?[\w-]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\s]+)))?/g;
   let match: RegExpExecArray | null;
@@ -526,7 +565,7 @@ function inlineAttributes(attrs: string): string {
     const key = match[1];
     const value = match[2] ?? match[3] ?? match[4];
     if (key.startsWith('.')) {
-      parts.push(`class="${escapeHtml(key.slice(1))}"`);
+      classes.push(key.slice(1));
     } else if (key.startsWith('#')) {
       parts.push(`id="${escapeHtml(key.slice(1))}"`);
     } else if (
@@ -537,6 +576,9 @@ function inlineAttributes(attrs: string): string {
         value === undefined ? `${key}` : `${key}="${escapeHtml(value)}"`,
       );
     }
+  }
+  if (classes.length > 0) {
+    parts.unshift(`class="${escapeHtml(classes.join(' '))}"`);
   }
   return parts.join(' ');
 }
@@ -594,6 +636,15 @@ function applyInline(text: string): string {
       const href = escapeHtml(target.trim());
       const textValue = escapeHtml((label ?? target).trim());
       return `<a href="${href}">${textValue}</a>`;
+    },
+  );
+
+  // Badges: [!badge Text] and [!badge Text]{.success}.
+  value = value.replace(
+    /\[!badge\s+([^\]\n]+?)\](?:\{([^{}\n]*)\})?/g,
+    (_match, inner: string, attrs?: string) => {
+      const parsed = inlineAttributes(attrs ?? '', 'markdown-docs-badge');
+      return `<span ${parsed}>${escapeHtml(inner.trim())}</span>`;
     },
   );
 
@@ -839,8 +890,9 @@ function addClass(node: any, name: string) {
 
 const ATTR_TOKEN = /([#.]?[\w-]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\s]+)))?/g;
 
-function applyAttributeList(node: any, raw: string) {
+function applyAttributeList(node: any, raw: string): boolean {
   const cleaned = raw.replace(/^\s*:\s*/, '');
+  let applied = false;
   let match: RegExpExecArray | null;
   ATTR_TOKEN.lastIndex = 0;
   while ((match = ATTR_TOKEN.exec(cleaned))) {
@@ -848,10 +900,13 @@ function applyAttributeList(node: any, raw: string) {
     const value = match[2] ?? match[3] ?? match[4];
     if (key.startsWith('.')) {
       addClass(node, key.slice(1));
+      applied = true;
     } else if (key.startsWith('#')) {
       node.properties.id = key.slice(1);
+      applied = true;
     } else if (['title', 'target', 'rel', 'dir', 'lang'].includes(key)) {
       if (value !== undefined) node.properties[key] = value;
+      applied = true;
     } else if (
       [
         'linenums',
@@ -864,10 +919,13 @@ function applyAttributeList(node: any, raw: string) {
       ].includes(key)
     ) {
       node.properties[key] = value === undefined ? 'true' : value;
+      applied = true;
     } else if (key.startsWith('data-') && value !== undefined) {
       node.properties[key] = value;
+      applied = true;
     }
   }
+  return applied;
 }
 
 function lastTextNode(node: any): any | null {
@@ -1371,6 +1429,109 @@ function splitDefinitionParagraph(
   return null;
 }
 
+function groupCards(parent: any) {
+  if (hasClass(parent, 'markdown-docs-cards')) return;
+  const children: any[] = parent.children ?? [];
+  const result: any[] = [];
+  let index = 0;
+
+  while (index < children.length) {
+    const child = children[index];
+    if (!isElement(child, 'div') || !hasClass(child, 'markdown-docs-card')) {
+      result.push(child);
+      index += 1;
+      continue;
+    }
+    const cards: any[] = [];
+    while (index < children.length) {
+      const current = children[index];
+      if (isElement(current, 'div') && hasClass(current, 'markdown-docs-card')) {
+        const title =
+          typeof current.properties?.title === 'string'
+            ? current.properties.title
+            : '';
+        if (current.properties) delete current.properties.title;
+        if (title) {
+          current.children = [
+            element('div', { className: ['markdown-docs-card-title'] }, [
+              textNode(title),
+            ]),
+            ...(current.children ?? []),
+          ];
+        }
+        cards.push(current);
+        index += 1;
+        continue;
+      }
+      if (current?.type === 'text' && String(current.value).trim() === '') {
+        let next = index + 1;
+        while (
+          next < children.length &&
+          children[next]?.type === 'text' &&
+          String(children[next].value).trim() === ''
+        ) {
+          next += 1;
+        }
+        if (
+          next < children.length &&
+          isElement(children[next], 'div') &&
+          hasClass(children[next], 'markdown-docs-card')
+        ) {
+          index = next;
+          continue;
+        }
+      }
+      break;
+    }
+    result.push(element('div', { className: ['markdown-docs-cards'] }, cards));
+  }
+
+  parent.children = result;
+}
+
+function transformLinks(parent: any) {
+  const children: any[] = parent.children ?? [];
+  for (let i = 0; i < children.length; i += 1) {
+    const child = children[i];
+    if (!isElement(child, 'a')) continue;
+    const first = child.children?.[0];
+    if (first?.type === 'text') {
+      const button = /^!button(--primary)?\s+/.exec(first.value ?? '');
+      if (button) {
+        first.value = first.value.slice(button[0].length);
+        addClass(child, 'md-button');
+        if (button[1]) addClass(child, 'md-button--primary');
+      }
+    }
+    const next = children[i + 1];
+    if (next?.type === 'text') {
+      const match = /^\s*\{:?\s*([^{}\n]*)\}\s*/.exec(next.value ?? '');
+      if (match && applyAttributeList(child, match[1])) {
+        const rest = next.value.slice(match[0].length);
+        if (rest) next.value = rest;
+        else children.splice(i + 1, 1);
+      }
+    }
+  }
+}
+
+function transformTaskList(list: any) {
+  addClass(list, 'markdown-docs-task-list');
+  const enableCheckbox = (node: any) => {
+    if (isElement(node, 'input') && node.properties?.type === 'checkbox') {
+      delete node.properties.disabled;
+      addClass(node, 'markdown-docs-task-checkbox');
+      return;
+    }
+    for (const child of node?.children ?? []) enableCheckbox(child);
+  };
+  for (const item of list.children ?? []) {
+    if (!isElement(item, 'li') || !hasClass(item, 'task-list-item')) continue;
+    addClass(item, 'markdown-docs-task-item');
+    enableCheckbox(item);
+  }
+}
+
 function trimCaptionChildren(children: any[]): any[] {
   let start = 0;
   let end = children.length;
@@ -1438,6 +1599,17 @@ function transformParent(parent: any, ctx: ExtensionContext) {
   if (!Array.isArray(parent?.children)) return;
 
   groupTabs(parent, ctx);
+  groupCards(parent);
+  transformLinks(parent);
+  for (const child of parent.children) {
+    if (
+      isElement(child) &&
+      (child.tagName === 'ul' || child.tagName === 'ol') &&
+      hasClass(child, 'contains-task-list')
+    ) {
+      transformTaskList(child);
+    }
+  }
 
   // Heading trailing attributes: `## Title {: #id .class}`.
   for (const child of parent.children) {
