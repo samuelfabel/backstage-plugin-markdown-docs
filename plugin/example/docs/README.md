@@ -295,6 +295,28 @@ Card body with **Markdown** and a badge [!badge New].
 - [ ] Clickable task
 - [x] Done task
 
+## Citations, cross references, ruby, and direction {: #citations}
+
+A citation appears here [@doe2020] and another one [@smith2021, p. 42].
+
+See [#citations] for this section.
+
+Phonetic ruby: [漢字]{ruby=かんじ}.
+
+Right-to-left text: [مرحبا]{dir=rtl}.
+
+هذا نص عربي.
+
+/// bibliography | References
+[@doe2020]: Doe, J. *Markdown Notes*. 2020.
+[@smith2021]: Smith, A. *Docs Guide*. 2021.
+///
+
+/// endnotes | Endnotes
+///
+
+A paragraph after the endnotes marker.
+
 ## Markdown syntax extensions
 
 Inline: ==highlight==, x^2^, H~2~O, ^^inserted^^, ++ctrl+alt+del++, ||spoiler||, and a [[setup|wiki link]].

@@ -18,6 +18,7 @@
 - Folds long code blocks with `fold` or `fold="N"` and groups code blocks or content in tabs with `=== "Title"` sections.
 - Adds tab blocks with `/// tab | Title`, captions with `/// caption`, and Markdown inside HTML elements with `/// html | tag .class #id [ attr = value ]`.
 - Adds cards with `/// card | Title`, badges with `[!badge Text]`, buttons with `{.md-button}`, and clickable task lists.
+- Adds citations and bibliography blocks, cross references, endnotes, ruby readings, and automatic text direction.
 - Highlights fenced code blocks with a built-in highlighter: language classes, code titles, line numbers, highlighted lines, line wrap, `codehilite` and `linenums` classes, tilde fences, and inline highlighting with `#!lang`.
 - Highlights R, Julia, MATLAB, diff, and terminal blocks through the CodeLanguages and DiffTerminal addons.
 - Includes files or parts of files from the documentation source with `--8<-- "path"` as highlighted code blocks. Paths are relative to the Markdown file or start at the source root with `/`. You can select lines, ranges, or named sections; traversal, missing files, binary files, and files above 256 KB show a visible error. Add `| markdown` to transclude Markdown instead of a code block, `| b64` to embed local images as data URIs, and `| striphtml` to remove HTML comments and event attributes.

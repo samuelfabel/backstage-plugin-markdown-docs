@@ -131,8 +131,9 @@ need no addon. Heading ids, table of contents, abbreviations, definition lists, 
 mark, insert, superscript, subscript, keyboard keys, spoilers, wiki links,
 attribute lists, critic markup, emoji shortcodes, smart symbols, progress bars,
 content tabs, tab blocks, captions, HTML blocks, cards, badges, buttons,
-clickable task lists, details blocks, and callout directives also work without
-an addon.
+clickable task lists, citations and bibliography blocks, cross references,
+endnotes, ruby readings, text direction, details blocks, and callout
+directives also work without an addon.
 Fenced code
 blocks are highlighted with a built-in highlighter, including titles, line
 numbers, highlighted lines, line wrap, `fold` folding, `codehilite`/`linenums`

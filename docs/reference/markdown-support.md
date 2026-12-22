@@ -26,7 +26,7 @@ The plugin enables `remark-gfm`. This adds:
 - Task lists with `- [ ]` and `- [x]`. The checkboxes are clickable in the page.
 - Strikethrough with `~~text~~`.
 - Autolink literals.
-- Footnotes with `[^1]` and `[^1]: text`.
+- Footnotes with `[^1]` and `[^1]: text`. Footnotes render as an endnotes list at the end of the page by default. Add a `/// endnotes | Endnotes` marker to move that list to the marker position.
 
 Footnotes need no addon.
 
@@ -283,6 +283,12 @@ The plugin adds these Markdown and MkDocs style features in `MarkdownBody`. No e
 | Badges             | `[!badge Text]` or `[!badge Text]{.success}`                                 | Inline badge with a variant           |
 | Buttons            | `[Label](url){.md-button}` or `[!button Label](url)`                         | Styled link button                    |
 | Clickable tasks    | `- [ ]` and `- [x]` task lists                                               | Enabled checkboxes that toggle        |
+| Citations          | `[@key]`, `[@a; @b]`, and `[@key, p. 42]`                                    | Superscript links to the bibliography |
+| Bibliography       | `/// bibliography \| References` with `[@key]: text` lines                  | Numbered reference list               |
+| Cross references   | `[#id]` or `[#id\|Label]` after a heading with that id                      | Link to the heading                   |
+| Endnotes           | `/// endnotes \| Endnotes` marker with `[^1]` footnotes                     | Moves the footnote list to the marker |
+| Ruby               | `[漢字]{ruby=かんじ}`                                                         | `<ruby>` with `<rt>` reading           |
+| Text direction     | Auto per block; `[text]{dir=rtl}` and `{: dir=rtl }`                       | `dir="auto"` and explicit `dir`       |
 
 Inline syntax does not run inside code spans, fenced code blocks, HTML tags, link targets, or `$...$` math. The attribute list accepts `class`, `id`, `title`, `target`, `rel`, `dir`, `lang`, and `data-*` keys. Other keys, including `style`, are removed by the sanitizer.
 
@@ -338,11 +344,55 @@ GFM task lists with `- [ ]` and `- [x]` render enabled checkboxes. Click a check
 - [x] Done task
 ```
 
+### Citations, cross references, endnotes, ruby, and text direction
+
+A citation uses `[@key]`. Multiple citations use `;` between keys. Add a locator after a comma. A citation becomes a superscript link to the matching bibliography entry. An unknown key stays as text. Citations inside code stay as code.
+
+```markdown
+Recent work [@doe2020; @smith2021, p. 42] agrees.
+```
+
+Add a bibliography block with one definition per line. The title is optional. Definitions are numbered in order. The entry text accepts Markdown. Entries are collected from all bibliography blocks in the document, so citations can come before the block.
+
+```markdown
+/// bibliography | References
+[@doe2020]: Doe, J. *Markdown Notes*. 2020.
+[@smith2021]: Smith, A. *Docs Guide*. 2021.
+///
+```
+
+A cross reference uses `[#id]` to link to a heading id. Add a label with `[#id|Label]`. A heading id comes from the heading text or from an attribute list such as `## Setup {: #setup}`. The label defaults to the heading text.
+
+```markdown
+See [#setup] for the setup steps.
+```
+
+GFM footnotes `[^1]` collect at the end of the page. Add a `/// endnotes | Endnotes` marker to move the footnote list to that place. The title defaults to `Endnotes`.
+
+```markdown
+/// endnotes | Endnotes
+///
+```
+
+Ruby adds a phonetic reading to text. Use `[base]{ruby=reading}`. The reading can use quotes when it has spaces.
+
+```markdown
+[漢字]{ruby=かんじ}
+```
+
+Paragraphs, headings, lists, blockquotes, table cells, and captions get `dir="auto"` so the browser picks text direction from the content. An explicit `dir` attribute wins over automatic direction. Set it with an inline attribute list on text, or a block attribute list on a block.
+
+```markdown
+Inline [مرحبا]{dir=rtl} text.
+
+Paragraph text.
+{: dir=rtl }
+```
+
 ## Not supported yet
 
 These items from the MkDocs, pymdownx, and Markdown extension list still need work:
 
-- Citations, bibliography, cross references, endnotes, phonetic ruby, bidirectional text control, and auto direction.
 - `pymdownx.smartsymbols` ordinal replacements, `pymdownx.magiclink` repository references, `pymdownx.escapeall`, `pymdownx.betterem`, `md_in_html`, `nl2br`, and alphabetical or Roman fancy lists.
 - Diagram and math renderers without an addon: Kroki, Structurizr DSL, Observable Plot, MathJax, MathML, AsciiMath, Marp, MyST and Quarto full syntax, and Jupyter Markdown.
 - Image galleries, responsive images, lazy loading, SVG/iframe/video/audio embeddings, and YouTube or Vimeo embeds.

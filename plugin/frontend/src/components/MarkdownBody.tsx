@@ -211,6 +211,48 @@ const useStyles = makeStyles(
         verticalAlign: 'middle',
         cursor: 'pointer',
       },
+      '& .markdown-docs-citation': {
+        fontSize: '0.8em',
+      },
+      '& .markdown-docs-citation-link': {
+        textDecoration: 'none',
+      },
+      '& .markdown-docs-xref': {
+        textDecoration: 'underline',
+      },
+      '& .markdown-docs-bibliography': {
+        margin: theme.spacing(1.5, 0),
+        padding: theme.spacing(1, 1.5),
+        border: `1px solid ${theme.palette.border}`,
+        borderRadius: 4,
+        backgroundColor: theme.palette.background.paper,
+      },
+      '& .markdown-docs-bibliography-title': {
+        fontWeight: 600,
+        marginBottom: theme.spacing(0.75),
+      },
+      '& .markdown-docs-bibliography-entry': {
+        margin: theme.spacing(0.5, 0),
+      },
+      '& .markdown-docs-bibliography-entry:target': {
+        backgroundColor:
+          theme.palette.type === 'dark' ? '#1b2330' : '#f0f6ff',
+      },
+      '& .markdown-docs-bibliography-number': {
+        marginRight: theme.spacing(0.5),
+        fontWeight: 600,
+      },
+      '& .markdown-docs-endnotes': {
+        margin: theme.spacing(1.5, 0),
+      },
+      '& .markdown-docs-endnotes-title': {
+        fontWeight: 600,
+        fontSize: '1.05em',
+        marginBottom: theme.spacing(0.5),
+      },
+      '& ruby rt': {
+        fontSize: '0.6em',
+      },
       '& .markdown-docs-figure': {
         margin: theme.spacing(1, 0),
       },
@@ -502,6 +544,9 @@ const schema = {
       'footer',
       'main',
       'nav',
+      'ruby',
+      'rt',
+      'rp',
     ]),
   ),
   attributes: {

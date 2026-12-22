@@ -12,6 +12,13 @@ import { highlightCode, type HighlightToken } from './codeHighlighter';
 
 export type Abbreviation = { term: string; title: string };
 
+type CitationEntry = {
+  key: string;
+  number: number;
+  id: string;
+  markdown: string;
+};
+
 export type FenceOptions = {
   language: string;
   title?: string;
@@ -147,6 +154,146 @@ function extractAbbreviations(source: string): {
     return [line];
   });
   return { markdown, abbreviations };
+}
+
+function citationId(key: string): string {
+  return `markdown-docs-cite-${key.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+}
+
+function extractBibliography(source: string): {
+  markdown: string;
+  citations: Map<string, CitationEntry>;
+} {
+  const lines = source.split('\n');
+  const citations = new Map<string, CitationEntry>();
+  const out: string[] = [];
+  let fence: { char: string; len: number } | null = null;
+  let index = 0;
+
+  while (index < lines.length) {
+    const line = lines[index];
+    if (fence) {
+      out.push(line);
+      const close = new RegExp(`^\\s*${fence.char}{${fence.len},}\\s*$`);
+      if (close.test(line)) fence = null;
+      index += 1;
+      continue;
+    }
+    const open = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (open) {
+      fence = { char: open[1][0], len: open[1].length };
+      out.push(line);
+      index += 1;
+      continue;
+    }
+    const block = /^(\s*)\/{3,}\s*bibliography\s*(?:\|\s*(.*))?\s*$/.exec(
+      line,
+    );
+    if (!block) {
+      out.push(line);
+      index += 1;
+      continue;
+    }
+    const indent = block[1];
+    const title = (block[2] ?? '').trim() || 'References';
+    let end = index + 1;
+    const closer = /^\s*\/{3,}\s*$/;
+    const body: string[] = [];
+    while (end < lines.length && !closer.test(lines[end])) {
+      body.push(lines[end]);
+      end += 1;
+    }
+    if (end >= lines.length) {
+      out.push(line);
+      index += 1;
+      continue;
+    }
+    const entries: CitationEntry[] = [];
+    for (const bodyLine of body) {
+      const def = /^\s*\[@([\w:.-]+)\]:\s*(.+?)\s*$/.exec(bodyLine);
+      if (def) {
+        const key = def[1];
+        if (!citations.has(key)) {
+          const entry: CitationEntry = {
+            key,
+            number: citations.size + 1,
+            id: citationId(key),
+            markdown: def[2],
+          };
+          citations.set(key, entry);
+          entries.push(entry);
+        }
+        continue;
+      }
+      if (entries.length > 0 && /^\s+\S/.test(bodyLine)) {
+        entries[entries.length - 1].markdown += `\n${bodyLine.trim()}`;
+      }
+    }
+    out.push(`${indent}<div class="markdown-docs-bibliography">`, '');
+    out.push(
+      `${indent}<div class="markdown-docs-bibliography-title">${escapeHtml(
+        title,
+      )}</div>`,
+      '',
+    );
+    for (const entry of entries) {
+      out.push(
+        `${indent}<div class="markdown-docs-bibliography-entry" id="${entry.id}">`,
+        '',
+        `${indent}<span class="markdown-docs-bibliography-number">[${entry.number}]</span> ${entry.markdown}`,
+        '',
+        `${indent}</div>`,
+        '',
+      );
+    }
+    out.push(`${indent}</div>`, '');
+    index = end + 1;
+  }
+
+  return { markdown: out.join('\n'), citations };
+}
+
+function preprocessEndnotesMarker(source: string): string {
+  const lines = source.split('\n');
+  const out: string[] = [];
+  let fence: { char: string; len: number } | null = null;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (fence) {
+      out.push(line);
+      const close = new RegExp(`^\\s*${fence.char}{${fence.len},}\\s*$`);
+      if (close.test(line)) fence = null;
+      continue;
+    }
+    const open = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (open) {
+      fence = { char: open[1][0], len: open[1].length };
+      out.push(line);
+      continue;
+    }
+    const match =
+      /^(\s*)(?:\/{3,}|:{3,})\s*endnotes\s*(?:\|\s*(.*))?\s*$/.exec(line);
+    if (match) {
+      const title = (match[2] ?? '').trim() || 'Endnotes';
+      out.push(
+        `${match[1]}<div class="markdown-docs-endnotes-placeholder" title="${escapeHtml(
+          title,
+        )}"></div>`,
+        '',
+      );
+      if (
+        i + 1 < lines.length &&
+        /^\s*(?:\/{3,}|:{3,})\s*$/.test(lines[i + 1])
+      ) {
+        i += 1;
+      }
+      continue;
+    }
+    out.push(line);
+  }
+
+  return out.join('\n');
 }
 
 function findClosingDirective(
@@ -583,7 +730,48 @@ function inlineAttributes(attrs: string, baseClass?: string): string {
   return parts.join(' ');
 }
 
-function applyInline(text: string): string {
+function rubyReading(attrs: string): string | null {
+  const match =
+    /(?:^|\s)ruby=(?:"([^"]*)"|'([^']*)'|([^\s]+))/.exec(attrs);
+  if (!match) return null;
+  const reading = (match[1] ?? match[2] ?? match[3] ?? '').trim();
+  return reading || null;
+}
+
+function replaceCitations(
+  value: string,
+  citations?: Map<string, CitationEntry>,
+): string {
+  if (!citations || citations.size === 0) return value;
+  return value.replace(/\[(@[^\]\n]+)\]/g, (match, raw: string) => {
+    const parts = raw
+      .split(';')
+      .map(part => part.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return match;
+    const rendered: string[] = [];
+    for (const part of parts) {
+      const parsed = /^@([\w:.-]+)(?:\s*,\s*(.+))?$/.exec(part);
+      if (!parsed) return match;
+      const entry = citations.get(parsed[1]);
+      if (!entry) return match;
+      const locator = parsed[2]
+        ? `, ${escapeHtml(parsed[2].trim())}`
+        : '';
+      rendered.push(
+        `<a href="#${entry.id}" class="markdown-docs-citation-link">[${entry.number}]</a>${locator}`,
+      );
+    }
+    return `<sup class="markdown-docs-citation">${rendered.join(
+      '; ',
+    )}</sup>`;
+  });
+}
+
+function applyInline(
+  text: string,
+  citations?: Map<string, CitationEntry>,
+): string {
   let value = text;
 
   // Critic markup.
@@ -648,14 +836,22 @@ function applyInline(text: string): string {
     },
   );
 
-  // Bracket spans: [text]{.class #id}.
+  // Bracket spans: [text]{.class #id} and ruby [base]{ruby=reading}.
   value = value.replace(
     /\[([^\]\n]+?)\]\{([^{}\n]*)\}/g,
     (_match, inner: string, attrs: string) => {
+      const reading = rubyReading(attrs);
+      if (reading !== null) {
+        return `<ruby>${escapeHtml(
+          inner.trim(),
+        )}<rp>(</rp><rt>${escapeHtml(reading)}</rt><rp>)</rp></ruby>`;
+      }
       const parsed = inlineAttributes(attrs);
       return `<span${parsed ? ` ${parsed}` : ''}>${inner}</span>`;
     },
   );
+
+  value = replaceCitations(value, citations);
 
   // Emoji shortcodes.
   value = value.replace(/:([a-z0-9_+-]+):/gi, (match, name: string) => {
@@ -680,18 +876,21 @@ function applyInline(text: string): string {
 const PROTECTED =
   /(`[^`\n]*`|\$[^$\n]+\$|<\/?[a-zA-Z!][^>\n]*>|\]\([^)\n]*\)|https?:\/\/[^\s)>]+)/g;
 
-function transformInline(source: string): string {
+function transformInline(
+  source: string,
+  citations?: Map<string, CitationEntry>,
+): string {
   return mapOutsideFences(source, line => {
     let result = '';
     let last = 0;
     let match: RegExpExecArray | null;
     PROTECTED.lastIndex = 0;
     while ((match = PROTECTED.exec(line))) {
-      result += applyInline(line.slice(last, match.index));
+      result += applyInline(line.slice(last, match.index), citations);
       result += match[0];
       last = match.index + match[0].length;
     }
-    result += applyInline(line.slice(last));
+    result += applyInline(line.slice(last), citations);
     return [result];
   });
 }
@@ -834,11 +1033,13 @@ export function prepareMarkdown(source: string): {
   let markdown = source.replace(/\r\n?/g, '\n');
   markdown = stripFrontmatter(markdown);
   const extracted = extractAbbreviations(markdown);
-  markdown = preprocessDirectives(extracted.markdown);
+  const bibliography = extractBibliography(extracted.markdown);
+  markdown = preprocessEndnotesMarker(bibliography.markdown);
+  markdown = preprocessDirectives(markdown);
   markdown = preprocessTabs(markdown);
   markdown = preprocessFancyLists(markdown);
   markdown = preprocessTocMarker(markdown);
-  markdown = transformInline(markdown);
+  markdown = transformInline(markdown, bibliography.citations);
   return {
     markdown,
     data: {
@@ -1595,6 +1796,152 @@ function wrapCaptions(parent: any) {
   parent.children = result;
 }
 
+function transformCrossReferences(parent: any, ctx: ExtensionContext) {
+  if (
+    parent?.tagName === 'a' ||
+    parent?.tagName === 'code' ||
+    parent?.tagName === 'pre'
+  ) {
+    return;
+  }
+  const children: any[] = parent.children ?? [];
+  const result: any[] = [];
+  let changed = false;
+  for (const child of children) {
+    if (child?.type !== 'text') {
+      result.push(child);
+      continue;
+    }
+    const value = String(child.value);
+    const pattern = /\[#([\w-]+)(?:\|([^\]\n]+))?\]/g;
+    let last = 0;
+    let match: RegExpExecArray | null;
+    let had = false;
+    while ((match = pattern.exec(value))) {
+      had = true;
+      changed = true;
+      if (match.index > last) {
+        result.push(textNode(value.slice(last, match.index)));
+      }
+      const id = match[1];
+      const heading = ctx.headings.find(item => item.id === id);
+      const label = (match[2] ?? heading?.text ?? id).trim();
+      result.push(
+        element('a', { href: `#${id}`, className: ['markdown-docs-xref'] }, [
+          textNode(label),
+        ]),
+      );
+      last = match.index + match[0].length;
+    }
+    if (!had) {
+      result.push(child);
+    } else if (last < value.length) {
+      result.push(textNode(value.slice(last)));
+    }
+  }
+  if (changed) parent.children = result;
+}
+
+function transformCrossReferencesTree(node: any, ctx: ExtensionContext) {
+  if (!Array.isArray(node?.children)) return;
+  for (const child of node.children) {
+    if (
+      isElement(child) &&
+      child.tagName !== 'a' &&
+      child.tagName !== 'code' &&
+      child.tagName !== 'pre'
+    ) {
+      transformCrossReferencesTree(child, ctx);
+    }
+  }
+  transformCrossReferences(node, ctx);
+}
+
+const AUTO_DIRECTION_TAGS = new Set([
+  'p',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'li',
+  'blockquote',
+  'td',
+  'th',
+  'dt',
+  'dd',
+  'figcaption',
+  'summary',
+]);
+
+function applyAutoDirection(parent: any) {
+  for (const child of parent.children ?? []) {
+    if (!isElement(child) || !AUTO_DIRECTION_TAGS.has(child.tagName)) continue;
+    if (!child.properties) child.properties = {};
+    if (!child.properties.dir) child.properties.dir = 'auto';
+  }
+}
+
+function moveEndnotes(tree: any) {
+  let footnoteSection: any = null;
+  let footnotesParent: any = null;
+  let footnotesIndex = -1;
+  let placeholder: any = null;
+  let placeholderParent: any = null;
+  let placeholderIndex = -1;
+
+  const walk = (parent: any) => {
+    if (!Array.isArray(parent?.children)) return;
+    for (let i = 0; i < parent.children.length; i += 1) {
+      const child = parent.children[i];
+      if (!isElement(child)) continue;
+      if (
+        hasClass(child, 'markdown-docs-endnotes-placeholder') &&
+        !placeholder
+      ) {
+        placeholder = child;
+        placeholderParent = parent;
+        placeholderIndex = i;
+      }
+      if (hasClass(child, 'footnotes') && !footnoteSection) {
+        footnoteSection = child;
+        footnotesParent = parent;
+        footnotesIndex = i;
+      }
+      walk(child);
+    }
+  };
+  walk(tree);
+
+  if (!placeholder) {
+    if (footnoteSection) addClass(footnoteSection, 'markdown-docs-endnotes');
+    return;
+  }
+  const title =
+    typeof placeholder.properties?.title === 'string'
+      ? placeholder.properties.title
+      : 'Endnotes';
+  const children: any[] = [
+    element('div', { className: ['markdown-docs-endnotes-title'] }, [
+      textNode(title),
+    ]),
+  ];
+  if (footnoteSection) {
+    addClass(footnoteSection, 'markdown-docs-endnotes-list');
+    children.push(footnoteSection);
+    if (placeholderParent === footnotesParent && footnotesIndex < placeholderIndex) {
+      placeholderIndex -= 1;
+    }
+    footnotesParent.children.splice(footnotesIndex, 1);
+  }
+  placeholderParent.children.splice(
+    placeholderIndex,
+    1,
+    element('div', { className: ['markdown-docs-endnotes'] }, children),
+  );
+}
+
 function transformParent(parent: any, ctx: ExtensionContext) {
   if (!Array.isArray(parent?.children)) return;
 
@@ -1616,6 +1963,16 @@ function transformParent(parent: any, ctx: ExtensionContext) {
     if (!isElement(child) || !HEADING.test(child.tagName)) continue;
     const fullText = textOf(child);
     const match = /\s*\{:?\s*([^{}]*)\}\s*$/.exec(fullText);
+    if (!match) continue;
+    removeTrailing(child, fullText.length - match.index);
+    applyAttributeList(child, match[1]);
+  }
+
+  // Trailing attribute list on a paragraph: `Text\n{: dir=rtl }`.
+  for (const child of parent.children) {
+    if (!isElement(child, 'p')) continue;
+    const fullText = textOf(child);
+    const match = /\n\s*\{:?\s*([^{}]*)\}\s*$/.exec(fullText);
     if (!match) continue;
     removeTrailing(child, fullText.length - match.index);
     applyAttributeList(child, match[1]);
@@ -1787,6 +2144,7 @@ function transformParent(parent: any, ctx: ExtensionContext) {
   }
 
   wrapCaptions(parent);
+  applyAutoDirection(parent);
 
   for (const child of parent.children) {
     if (!isElement(child)) continue;
@@ -1847,6 +2205,8 @@ export const rehypeMarkdownExtensions: Plugin = () => {
       fenceForPre,
     };
     transformParent(tree, ctx);
+    transformCrossReferencesTree(tree, ctx);
+    moveEndnotes(tree);
     replaceAbbreviations(tree, abbreviations, false);
   };
 };
