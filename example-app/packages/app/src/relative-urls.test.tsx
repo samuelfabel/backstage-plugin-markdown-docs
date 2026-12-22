@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { MarkdownBody } from 'backstage-plugin-markdown-docs';
 
 describe('relative URLs', () => {
@@ -47,5 +47,25 @@ describe('relative URLs', () => {
       container.querySelector('a[href="https://example.com"]'),
     ).not.toBeNull();
     expect(container.querySelector('a[href="#section"]')).not.toBeNull();
+  });
+
+  it('opens a relative Markdown link inside the docs tab', () => {
+    const onSelectFile = jest.fn();
+    const content = '[Other](./other.md#section)';
+
+    const { container } = render(
+      <MarkdownBody
+        content={content}
+        entityRef="component:default/demo"
+        sourcePath="docs/guide.md"
+        onSelectFile={onSelectFile}
+      />,
+    );
+
+    const link = container.querySelector('a');
+    expect(link).not.toBeNull();
+    fireEvent.click(link!);
+
+    expect(onSelectFile).toHaveBeenCalledWith('docs/other.md');
   });
 });
