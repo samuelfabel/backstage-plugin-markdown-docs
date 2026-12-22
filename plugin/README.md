@@ -143,7 +143,9 @@ range, or `:name` for a section between
 directive to a highlighted code block before rendering. Relative paths resolve
 from the Markdown file, a leading `/` resolves from the source root, and path
 traversal, missing files, binary files, and files above 256 KB show an error
-box. See the
+box. Add `| markdown` to transclude Markdown instead of a code block, with
+optional `| b64` to embed local images as data URIs and `| striphtml` to remove
+HTML comments and event attributes. See the
 [Markdown support reference](../docs/reference/markdown-support.md). Structurizr DSL has no browser renderer, so it needs the
 Structurizr CLI or server; this plugin shows those blocks as normal code.
 

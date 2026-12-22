@@ -170,6 +170,30 @@ Limits and errors:
 
 The backend expands the directives in `GET /api/markdown-docs/content` before the Markdown renderer runs. The page uses the same highlighter, CopyCode addon, and code block styles as a normal fenced block.
 
+### Transclude Markdown and filters
+
+Add `| markdown` after the path to insert the file as Markdown instead of a code block. The page renders the included Markdown, and snippet directives inside it run relative to the included file. Nesting stops at 8 levels. A file that includes itself shows an error box.
+
+````markdown
+--8<-- "guides/partial.md" | markdown
+````
+
+Relative links, images, and raw HTML `href` and `src` values in the included file are converted to paths relative to the host document, so they keep working after insertion.
+
+Filters combine with `|`:
+
+| Filter      | Effect                                                                                                                                                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `markdown`  | Transclude the file as Markdown instead of a code block.                                                                                                                                                                   |
+| `b64`       | Embed relative images in the transcluded Markdown as `data:` URIs. Supports PNG, JPEG, GIF, WebP, and SVG images up to 256 KB. External URLs and `data:` URIs stay unchanged. A missing, unsafe, or too large image keeps its original reference and shows an error box after the included content. |
+| `striphtml` | Remove HTML comments and `on*` attributes from the transcluded Markdown.                                                                                                                                                   |
+
+`b64` and `striphtml` need the `markdown` filter. An unknown filter shows an error box. Without `markdown`, included text still stays as a code block.
+
+````markdown
+--8<-- "partial.md" | markdown | b64 | striphtml
+````
+
 ## Math
 
 Display math uses a fenced block with `math`, `katex`, `latex`, or `tex`. Inline math uses `$...$`. The ChemistryMatrix addon adds `chem`, `chemistry`, and `mhchem` blocks for chemical formulas, and `matrix` and `matrices` blocks for matrices. It uses `katex` and its `mhchem` extension. The TheoremProofAlgorithm addon adds `theorem`, `teorema`, `proof`, `prova`, `algorithm`, and `algoritmo` blocks with inline and display math. Details are in [Add math with KaTeX](../how-to/use-math.md) and the [built-in addons reference](addons.md).
@@ -235,7 +259,6 @@ Use `===+ "Title"` to select a tab by default. The first tab is selected when no
 
 These items from the MkDocs, pymdownx, and Markdown extension list still need work:
 
-- Embedded content and includes with filters (`pymdownx.b64`, `pymdownx.pathconverter`, `pymdownx.striphtml`) and full transclusion of Markdown content. Plain file snippets with `--8<-- "path"`, line ranges, and named sections are supported; see [Include files (snippets)](#include-files-snippets).
 - Block directives such as `pymdownx.blocks.tab`, `pymdownx.blocks.caption`, `pymdownx.blocks.html`, cards, badges, buttons, and interactive checklists.
 - Citations, bibliography, cross references, endnotes, phonetic ruby, bidirectional text control, and auto direction.
 - `pymdownx.smartsymbols` ordinal replacements, `pymdownx.magiclink` repository references, `pymdownx.escapeall`, `pymdownx.betterem`, `md_in_html`, `nl2br`, and alphabetical or Roman fancy lists.

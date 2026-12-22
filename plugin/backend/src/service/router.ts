@@ -5,7 +5,9 @@ import { UrlReaderService } from '@backstage/backend-plugin-api';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { listMarkdownFiles, localSource, readSourceFile } from './local';
 import {
+  createLocalBinaryReader,
   createLocalSnippetReader,
+  createTreeBinaryReader,
   createTreeSnippetReader,
   expandSnippets,
   unsupportedSnippetReader,
@@ -164,6 +166,10 @@ export async function createRouter(deps: RouterDeps): Promise<Router> {
         const text = await expandSnippets(
           buf.toString('utf8'),
           createLocalSnippetReader(local.root, filePath),
+          {
+            docPath: filePath,
+            readBinary: createLocalBinaryReader(local.root),
+          },
         );
         res.type('text/markdown').send(text);
         return;
@@ -195,6 +201,10 @@ export async function createRouter(deps: RouterDeps): Promise<Router> {
       const text = await expandSnippets(
         buf.toString('utf8'),
         createTreeSnippetReader(files, requestedPath),
+        {
+          docPath: requestedPath,
+          readBinary: createTreeBinaryReader(files),
+        },
       );
       res.type('text/markdown').send(text);
     } catch (err: any) {

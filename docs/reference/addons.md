@@ -434,7 +434,7 @@ TextSize adds a toolbar button. Each click increases the text size by 10%, from 
 - Raw HTML is parsed and then sanitized with `rehype-sanitize`.
 - Structurizr DSL has no browser renderer. Those blocks stay as normal code blocks.
 - Markdown syntax extensions (frontmatter, heading ids, table of contents, abbreviations, definition lists, underline, mark, insert, superscript, subscript, keyboard keys, spoilers, wiki links, attribute lists, critic markup, emoji shortcodes, smart symbols, progress bars, fancy list markers, content tabs, details blocks, and callout directives) work without an addon. Syntax highlighting for fenced blocks (`title`, `linenos`, `hl_lines`, `linewrap`, `fold`, `codehilite`, `linenums`), inline highlighting with `#!lang`, and tilde fences also work without an addon. See the [Markdown support reference](markdown-support.md).
-- File snippets use `--8<-- "path"` on its own line and become highlighted code blocks. A path can select a line range or a named section. The backend expands them before rendering. See [Include files (snippets)](markdown-support.md#include-files-snippets).
+- File snippets use `--8<-- "path"` on its own line and become highlighted code blocks. A path can select a line range or a named section. Add `| markdown` to transclude Markdown instead, with optional `| b64` to embed local images as data URIs and `| striphtml` to remove HTML comments and event attributes. The backend expands them before rendering. See [Include files (snippets)](markdown-support.md#include-files-snippets).
 - Items that still need work are listed under [Not supported yet](markdown-support.md#not-supported-yet).
 
 ## Rendering behavior and errors
