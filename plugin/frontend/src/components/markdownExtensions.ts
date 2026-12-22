@@ -7,8 +7,20 @@
  * on the parsed HTML tree, before `rehype-sanitize` cleans it.
  */
 
-import type { Plugin } from 'unified';
+import { unified, type Plugin } from 'unified';
+import remarkParse from 'remark-parse';
+import remarkGfm from 'remark-gfm';
+import remarkRehype from 'remark-rehype';
+import rehypeRaw from 'rehype-raw';
+import rehypeStringify from 'rehype-stringify';
 import { highlightCode, type HighlightToken } from './codeHighlighter';
+
+const inlineMarkdownProcessor = unified()
+  .use(remarkParse)
+  .use(remarkGfm)
+  .use(remarkRehype, { allowDangerousHtml: true })
+  .use(rehypeRaw)
+  .use(rehypeStringify);
 
 export type Abbreviation = { term: string; title: string };
 
@@ -595,12 +607,422 @@ function preprocessDirectives(source: string): string {
   return out.join('\n');
 }
 
+const ESCAPE_OPEN = '\uE000';
+const ESCAPE_CLOSE = '\uE001';
+
+function escapedToken(codePoint: number): string {
+  return `${ESCAPE_OPEN}${codePoint.toString(16)}${ESCAPE_CLOSE}`;
+}
+
+function preprocessEscapeAllLine(line: string): string {
+  let out = '';
+  let index = 0;
+  while (index < line.length) {
+    const char = line[index];
+    if (char === '`') {
+      let ticks = 1;
+      while (index + ticks < line.length && line[index + ticks] === '`') {
+        ticks += 1;
+      }
+      const run = '`'.repeat(ticks);
+      const close = line.indexOf(run, index + ticks);
+      if (close !== -1) {
+        out += line.slice(index, close + ticks);
+        index = close + ticks;
+        continue;
+      }
+      out += run;
+      index += ticks;
+      continue;
+    }
+    if (char === '\\') {
+      if (index === line.length - 1) {
+        out += '<br>';
+        index += 1;
+        continue;
+      }
+      const codePoint = line.codePointAt(index + 1)!;
+      const charLength = codePoint > 0xffff ? 2 : 1;
+      out +=
+        codePoint === 0x20
+          ? escapedToken(0x00a0)
+          : escapedToken(codePoint);
+      index += 1 + charLength;
+      continue;
+    }
+    out += char;
+    index += 1;
+  }
+  return out;
+}
+
+function preprocessEscapeAll(source: string): string {
+  const lines = source.split('\n');
+  const out: string[] = [];
+  let fence: { char: string; len: number } | null = null;
+
+  for (const line of lines) {
+    if (fence) {
+      out.push(line);
+      const close = new RegExp(`^\\s*${fence.char}{${fence.len},}\\s*$`);
+      if (close.test(line)) fence = null;
+      continue;
+    }
+    const open = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (open) {
+      fence = { char: open[1][0], len: open[1].length };
+      out.push(line);
+      continue;
+    }
+    out.push(preprocessEscapeAllLine(line));
+  }
+  return out.join('\n');
+}
+
+function restoreEscapes(node: any) {
+  if (!node) return;
+  if (
+    node.type === 'text' &&
+    typeof node.value === 'string' &&
+    node.value.includes(ESCAPE_OPEN)
+  ) {
+    node.value = node.value.replace(
+      /\uE000([0-9a-f]+)\uE001/g,
+      (_match: string, hex: string) =>
+        String.fromCodePoint(parseInt(hex, 16)),
+    );
+  }
+  for (const child of node.children ?? []) restoreEscapes(child);
+}
+
+const MD_IN_HTML_IGNORED = new Set([
+  'canvas',
+  'math',
+  'option',
+  'pre',
+  'script',
+  'style',
+  'textarea',
+]);
+const MD_IN_HTML_BLOCK_TAGS = new Set([
+  'article',
+  'aside',
+  'blockquote',
+  'body',
+  'colgroup',
+  'details',
+  'div',
+  'dl',
+  'fieldset',
+  'figcaption',
+  'figure',
+  'footer',
+  'form',
+  'group',
+  'header',
+  'hgroup',
+  'hr',
+  'iframe',
+  'main',
+  'map',
+  'menu',
+  'nav',
+  'noscript',
+  'object',
+  'ol',
+  'output',
+  'progress',
+  'section',
+  'table',
+  'tbody',
+  'tfoot',
+  'thead',
+  'tr',
+  'ul',
+  'video',
+]);
+const MD_IN_HTML_SPAN_TAGS = new Set([
+  'address',
+  'dd',
+  'dt',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'legend',
+  'li',
+  'p',
+  'td',
+  'th',
+]);
+
+function markdownAttribute(
+  attrs: string,
+): { value: string; cleaned: string } | null {
+  const match =
+    /\s+markdown(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?(?=[\s/>]|$)/i.exec(
+      attrs,
+    );
+  if (!match) return null;
+  const value = match[1] ?? match[2] ?? match[3] ?? '1';
+  const cleaned = `${attrs.slice(0, match.index)}${attrs.slice(
+    match.index + match[0].length,
+  )}`;
+  return { value, cleaned };
+}
+
+function mdInHtmlShouldBlock(tag: string, value: string): boolean {
+  if (MD_IN_HTML_IGNORED.has(tag)) return false;
+  if (value === 'block') return true;
+  return (
+    (value === '1' || value === '') && MD_IN_HTML_BLOCK_TAGS.has(tag)
+  );
+}
+
+function mdInHtmlShouldSpan(tag: string, value: string): boolean {
+  if (MD_IN_HTML_IGNORED.has(tag)) return false;
+  if (value === 'span') return true;
+  return (
+    (value === '1' || value === '') && MD_IN_HTML_SPAN_TAGS.has(tag)
+  );
+}
+
+function preprocessMdInHtmlBlocks(source: string): string {
+  const lines = source.split('\n');
+  const out: string[] = [];
+  let fence: { char: string; len: number } | null = null;
+  let index = 0;
+
+  while (index < lines.length) {
+    const line = lines[index];
+    if (fence) {
+      out.push(line);
+      const close = new RegExp(`^\\s*${fence.char}{${fence.len},}\\s*$`);
+      if (close.test(line)) fence = null;
+      index += 1;
+      continue;
+    }
+    const open = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (open) {
+      fence = { char: open[1][0], len: open[1].length };
+      out.push(line);
+      index += 1;
+      continue;
+    }
+    const tagMatch = /^(\s*)<([a-zA-Z][\w-]*)([^>]*)>(.*)$/.exec(line);
+    if (!tagMatch) {
+      out.push(line);
+      index += 1;
+      continue;
+    }
+    const attrInfo = markdownAttribute(tagMatch[3]);
+    const tag = tagMatch[2].toLowerCase();
+    if (!attrInfo || !mdInHtmlShouldBlock(tag, attrInfo.value)) {
+      out.push(line);
+      index += 1;
+      continue;
+    }
+    const openTag = `${tagMatch[1]}<${tagMatch[2]}${attrInfo.cleaned}>`;
+    const rest = tagMatch[4];
+    const closePattern = new RegExp(`</${tag}\\s*>`, 'i');
+    const sameLineClose = closePattern.exec(rest);
+    if (sameLineClose) {
+      const content = rest.slice(0, sameLineClose.index).trim();
+      const trailing = rest.slice(
+        sameLineClose.index + sameLineClose[0].length,
+      );
+      out.push(openTag, '');
+      if (content) out.push(content, '');
+      out.push(`</${tagMatch[2]}>`, '');
+      if (trailing.trim()) out.push(trailing);
+      index += 1;
+      continue;
+    }
+    const closingLine = new RegExp(`^\\s*</${tag}\\s*>\\s*$`, 'i');
+    let end = index + 1;
+    while (end < lines.length && !closingLine.test(lines[end])) end += 1;
+    if (end >= lines.length) {
+      out.push(line);
+      index += 1;
+      continue;
+    }
+    const body = lines.slice(index + 1, end);
+    while (body.length > 0 && body[0].trim() === '') body.shift();
+    while (body.length > 0 && body[body.length - 1].trim() === '') {
+      body.pop();
+    }
+    out.push(openTag, '');
+    if (rest.trim()) out.push(rest.trim(), '');
+    if (body.length > 0) out.push(...body, '');
+    out.push(`</${tagMatch[2]}>`, '');
+    index = end + 1;
+  }
+
+  return out.join('\n');
+}
+
+function fencedLineIndexes(source: string): Set<number> {
+  const lines = source.split('\n');
+  const fenced = new Set<number>();
+  let fence: { char: string; len: number } | null = null;
+  lines.forEach((line, index) => {
+    if (fence) {
+      fenced.add(index);
+      const close = new RegExp(`^\\s*${fence.char}{${fence.len},}\\s*$`);
+      if (close.test(line)) fence = null;
+      return;
+    }
+    const open = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (open) {
+      fenced.add(index);
+      fence = { char: open[1][0], len: open[1].length };
+    }
+  });
+  return fenced;
+}
+
+function renderInlineMarkdown(source: string): string {
+  let normalized = source.replace(/\s*\n\s*/g, ' ').trim();
+  normalized = normalized.replace(
+    /^(\s*)(#{1,6}\s|>|[-+*]\s|\d+[.)]\s)/,
+    '$1\\$2',
+  );
+  const html = String(
+    inlineMarkdownProcessor.processSync(normalized).value,
+  ).trim();
+  const paragraph = /^<p>([\s\S]*)<\/p>$/.exec(html);
+  return paragraph ? paragraph[1] : html;
+}
+
+function preprocessMdInHtmlSpans(source: string): string {
+  const fenced = fencedLineIndexes(source);
+  return source.replace(
+    /<([a-zA-Z][\w-]*)([^>]*)>([\s\S]*?)<\/\1>/g,
+    (match, tagName: string, attrs: string, inner: string, offset: number) => {
+      const startLine = source.slice(0, offset).split('\n').length - 1;
+      const endLine =
+        source.slice(0, offset + match.length).split('\n').length - 1;
+      for (let line = startLine; line <= endLine; line += 1) {
+        if (fenced.has(line)) return match;
+      }
+      const attrInfo = markdownAttribute(attrs);
+      if (!attrInfo) return match;
+      const tag = tagName.toLowerCase();
+      if (!mdInHtmlShouldSpan(tag, attrInfo.value)) return match;
+      const rendered = renderInlineMarkdown(inner.trim());
+      return `<${tagName}${attrInfo.cleaned}>${rendered}</${tagName}>`;
+    },
+  );
+}
+
+const ROMAN_NUMERAL = /^m{0,4}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$/;
+const ROMAN_VALUES: Record<string, number> = {
+  i: 1,
+  v: 5,
+  x: 10,
+  l: 50,
+  c: 100,
+  d: 500,
+  m: 1000,
+};
+
+function romanToNumber(value: string): number {
+  const lower = value.toLowerCase();
+  if (!lower || !ROMAN_NUMERAL.test(lower)) return 0;
+  let total = 0;
+  for (let i = 0; i < lower.length; i += 1) {
+    const current = ROMAN_VALUES[lower[i]];
+    const next = i + 1 < lower.length ? ROMAN_VALUES[lower[i + 1]] : 0;
+    total += current < next ? -current : current;
+  }
+  return total;
+}
+
 function preprocessFancyLists(source: string): string {
-  return mapOutsideFences(source, line => [
-    line
-      .replace(/^(\s*)(\d+)\)\s+/, '$1$2. ')
-      .replace(/^(\s*)#[.)]\s+/, '$11. '),
-  ]);
+  const lastByIndent = new Map<string, { type: string; delimiter: string }>();
+  return mapOutsideFences(source, line => {
+    if (line.trim() === '') return [line];
+    const match = /^(\s*)([A-Za-z]+|\d+|#)([.)])(\s+)(.*)$/.exec(line);
+    if (!match) {
+      const indentLength = /^\s*/.exec(line)?.[0].length ?? 0;
+      for (const key of Array.from(lastByIndent.keys())) {
+        if (Number(key) >= indentLength) lastByIndent.delete(key);
+      }
+      return [line];
+    }
+    const indent = match[1];
+    const marker = match[2];
+    const delimiter = match[3];
+    const spacing = match[4];
+    const content = match[5];
+    const indentKey = String(indent.length);
+    if (/^\d+$/.test(marker) || marker === '#') {
+      const previous = lastByIndent.get(indentKey);
+      const numericValue =
+        marker === '#' ? 1 : Number.parseInt(marker, 10);
+      const needsBreak =
+        previous && previous.type !== '1' && previous.type !== '.';
+      lastByIndent.set(indentKey, { type: '1', delimiter: '.' });
+      const listLine = `${indent}${numericValue}. ${content}`;
+      return needsBreak
+        ? [
+            '',
+            `${indent}<!--markdown-docs-list-break-->`,
+            '',
+            listLine,
+          ]
+        : [listLine];
+    }
+    const lowerMarker = marker.toLowerCase();
+    const isUpper = marker !== lowerMarker;
+    const isSingle = /^[a-zA-Z]$/.test(marker);
+    if (isSingle && isUpper && spacing.length < 2) return [line];
+    const previous = lastByIndent.get(indentKey);
+    const romanValue = romanToNumber(marker);
+    let type = '';
+    let value = 0;
+    if (isSingle) {
+      const previousAlpha =
+        previous &&
+        ((isUpper && previous.type === 'A') ||
+          (!isUpper && previous.type === 'a'));
+      const previousRoman =
+        previous &&
+        ((isUpper && previous.type === 'I') ||
+          (!isUpper && previous.type === 'i'));
+      if (previousAlpha) {
+        type = isUpper ? 'A' : 'a';
+        value = marker.toLowerCase().charCodeAt(0) - 96;
+      } else if (lowerMarker === 'i' || (romanValue > 0 && previousRoman)) {
+        type = isUpper ? 'I' : 'i';
+        value = romanValue || 1;
+      } else {
+        type = isUpper ? 'A' : 'a';
+        value = marker.toLowerCase().charCodeAt(0) - 96;
+      }
+    } else if (romanValue > 0) {
+      type = isUpper ? 'I' : 'i';
+      value = romanValue;
+    } else {
+      return [line];
+    }
+    const startsNewList = !(
+      previous &&
+      previous.type === type &&
+      previous.delimiter === delimiter
+    );
+    lastByIndent.set(indentKey, { type, delimiter });
+    const listLine = `${indent}${value}${delimiter} ${content}`;
+    if (!startsNewList) return [listLine];
+    return [
+      '',
+      `${indent}<!--markdown-docs-list type=${type}-->`,
+      '',
+      listLine,
+    ];
+  });
 }
 
 function preprocessTocMarker(source: string): string {
@@ -868,7 +1290,35 @@ function applyInline(
     .replace(/\(c\)/gi, '©')
     .replace(/\(r\)/gi, '®')
     .replace(/\+-\//g, '±')
-    .replace(/=\/=/g, '≠');
+    .replace(/=\/=/g, '≠')
+    .replace(/\bc\/o\b/gi, '℅');
+  value = value.replace(
+    /(^|[^\w/-])(\d+)(st|nd|rd|th)\b/gi,
+    (_match, prefix: string, number: string, suffix: string) =>
+      `${prefix}${number}<sup>${suffix}</sup>`,
+  );
+  const fractions: Record<string, string> = {
+    '1/2': '½',
+    '1/3': '⅓',
+    '2/3': '⅔',
+    '1/4': '¼',
+    '3/4': '¾',
+    '1/5': '⅕',
+    '2/5': '⅖',
+    '3/5': '⅗',
+    '4/5': '⅘',
+    '1/6': '⅙',
+    '5/6': '⅚',
+    '1/8': '⅛',
+    '3/8': '⅜',
+    '5/8': '⅝',
+    '7/8': '⅞',
+  };
+  value = value.replace(
+    /(^|[^\w/])(\d\/\d)(?=$|[^\w/])/g,
+    (match, prefix: string, fraction: string) =>
+      fractions[fraction] ? `${prefix}${fractions[fraction]}` : match,
+  );
 
   return value;
 }
@@ -1032,14 +1482,17 @@ export function prepareMarkdown(source: string): {
 } {
   let markdown = source.replace(/\r\n?/g, '\n');
   markdown = stripFrontmatter(markdown);
+  markdown = preprocessEscapeAll(markdown);
   const extracted = extractAbbreviations(markdown);
   const bibliography = extractBibliography(extracted.markdown);
-  markdown = preprocessEndnotesMarker(bibliography.markdown);
+  markdown = preprocessMdInHtmlBlocks(bibliography.markdown);
+  markdown = preprocessEndnotesMarker(markdown);
   markdown = preprocessDirectives(markdown);
   markdown = preprocessTabs(markdown);
   markdown = preprocessFancyLists(markdown);
   markdown = preprocessTocMarker(markdown);
   markdown = transformInline(markdown, bibliography.citations);
+  markdown = preprocessMdInHtmlSpans(markdown);
   return {
     markdown,
     data: {
@@ -1857,6 +2310,341 @@ function transformCrossReferencesTree(node: any, ctx: ExtensionContext) {
   transformCrossReferences(node, ctx);
 }
 
+const MAGICLINK_NAME =
+  '[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_])?';
+const MAGICLINK_BASES: Record<string, string> = {
+  github: 'https://github.com',
+  gitlab: 'https://gitlab.com',
+  bitbucket: 'https://bitbucket.org',
+};
+
+type MagicProvider = 'github' | 'gitlab' | 'bitbucket';
+
+function magicLinkAnchor(
+  href: string,
+  label: string,
+  kind: string,
+  provider: string,
+): any {
+  return element(
+    'a',
+    {
+      href,
+      className: ['magiclink', `magiclink-${kind}`, `magiclink-${provider}`],
+    },
+    [textNode(label)],
+  );
+}
+
+function magicLinkPrefix(prefix: string, node: any): any[] {
+  return prefix ? [textNode(prefix), node] : [node];
+}
+
+function magicIssueHref(
+  provider: MagicProvider,
+  user: string,
+  repo: string,
+  symbol: string,
+  id: string,
+): { href: string; kind: string } | null {
+  const base = MAGICLINK_BASES[provider];
+  if (symbol === '#') {
+    const issuePath =
+      provider === 'gitlab' ? `/-/issues/${id}` : `/issues/${id}`;
+    return {
+      href: `${base}/${user}/${repo}${issuePath}`,
+      kind: 'issue',
+    };
+  }
+  if (symbol === '!') {
+    const pullPath =
+      provider === 'gitlab'
+        ? `/-/merge_requests/${id}`
+        : provider === 'bitbucket'
+          ? `/pull-requests/${id}`
+          : `/pull/${id}`;
+    return {
+      href: `${base}/${user}/${repo}${pullPath}`,
+      kind: 'pull',
+    };
+  }
+  if (symbol === '?' && provider === 'github') {
+    return {
+      href: `${base}/${user}/${repo}/discussions/${id}`,
+      kind: 'discussion',
+    };
+  }
+  return null;
+}
+
+function replaceTextMatches(
+  value: string,
+  regex: RegExp,
+  build: (match: RegExpExecArray) => any[] | null,
+): any[] | null {
+  const result: any[] = [];
+  let last = 0;
+  let changed = false;
+  let match: RegExpExecArray | null;
+  regex.lastIndex = 0;
+  while ((match = regex.exec(value))) {
+    if (match[0].length === 0) {
+      regex.lastIndex += 1;
+      continue;
+    }
+    const nodes = build(match);
+    if (!nodes) continue;
+    changed = true;
+    const before = match.index > last ? value.slice(last, match.index) : '';
+    if (before && nodes[0]?.type === 'text' && typeof nodes[0].value === 'string') {
+      result.push(textNode(before + nodes[0].value), ...nodes.slice(1));
+    } else {
+      if (before) result.push(textNode(before));
+      result.push(...nodes);
+    }
+    last = match.index + match[0].length;
+  }
+  if (!changed) return null;
+  if (last < value.length) result.push(textNode(value.slice(last)));
+  return result;
+}
+
+function applyMagicLinkPass(
+  node: any,
+  regex: RegExp,
+  build: (match: RegExpExecArray) => any[] | null,
+) {
+  if (!Array.isArray(node?.children)) return;
+  const result: any[] = [];
+  for (const child of node.children) {
+    if (isElement(child)) {
+      if (['a', 'code', 'pre', 'script', 'style'].includes(child.tagName)) {
+        result.push(child);
+        continue;
+      }
+      applyMagicLinkPass(child, regex, build);
+      result.push(child);
+      continue;
+    }
+    if (child?.type === 'text' && typeof child.value === 'string') {
+      const replacement = replaceTextMatches(child.value, regex, build);
+      if (replacement) result.push(...replacement);
+      else result.push(child);
+      continue;
+    }
+    result.push(child);
+  }
+  node.children = result;
+}
+
+function transformMagicLinksTree(tree: any) {
+  const commitRegex = new RegExp(
+    `(^|[^\\w/@.-])(?:(github|gitlab|bitbucket):)?(${MAGICLINK_NAME})\\/(${MAGICLINK_NAME})@([0-9a-f]{7,40})(?:\\.\\.\\.([0-9a-f]{7,40}))?(?![\\w-])`,
+    'gi',
+  );
+  applyMagicLinkPass(tree, commitRegex, match => {
+    const provider = (match[2] ?? 'github').toLowerCase() as MagicProvider;
+    const user = match[3];
+    const repo = match[4];
+    const first = match[5];
+    const second = match[6];
+    const base = MAGICLINK_BASES[provider];
+    const label = match[0].slice(match[1].length);
+    if (second) {
+      const comparePath =
+        provider === 'gitlab'
+          ? `/-/compare/${first}...${second}`
+          : provider === 'bitbucket'
+            ? `/branches/compare/${first}..${second}`
+            : `/compare/${first}...${second}`;
+      return magicLinkPrefix(
+        match[1],
+        magicLinkAnchor(
+          `${base}/${user}/${repo}${comparePath}`,
+          label,
+          'compare',
+          provider,
+        ),
+      );
+    }
+    const commitPath =
+      provider === 'gitlab'
+        ? `/-/commit/${first}`
+        : provider === 'bitbucket'
+          ? `/commits/${first}`
+          : `/commit/${first}`;
+    return magicLinkPrefix(
+      match[1],
+      magicLinkAnchor(
+        `${base}/${user}/${repo}${commitPath}`,
+        label,
+        'commit',
+        provider,
+      ),
+    );
+  });
+
+  const issueRegex = new RegExp(
+    `(^|[^\\w/@.-])(?:(github|gitlab|bitbucket):)?(${MAGICLINK_NAME})\\/(${MAGICLINK_NAME})([#!?])(\\d+)(?![\\w])`,
+    'g',
+  );
+  applyMagicLinkPass(tree, issueRegex, match => {
+    const provider = (match[2] ?? 'github') as MagicProvider;
+    const issue = magicIssueHref(
+      provider,
+      match[3],
+      match[4],
+      match[5],
+      match[6],
+    );
+    if (!issue) return null;
+    return magicLinkPrefix(
+      match[1],
+      magicLinkAnchor(
+        issue.href,
+        match[0].slice(match[1].length),
+        issue.kind,
+        provider,
+      ),
+    );
+  });
+
+  const repoMentionRegex = new RegExp(
+    `(^|[^\\w@])@(?:(github|gitlab|bitbucket):)?(${MAGICLINK_NAME})\\/(${MAGICLINK_NAME})(?![\\w/-])`,
+    'g',
+  );
+  applyMagicLinkPass(tree, repoMentionRegex, match => {
+    const provider = (match[2] ?? 'github') as MagicProvider;
+    const user = match[3];
+    const repo = match[4];
+    return magicLinkPrefix(
+      match[1],
+      magicLinkAnchor(
+        `${MAGICLINK_BASES[provider]}/${user}/${repo}`,
+        `${user}/${repo}`,
+        'repository',
+        provider,
+      ),
+    );
+  });
+
+  const providerMentionRegex = new RegExp(
+    `(^|[^\\w@])@(x|github|gitlab|bitbucket):(${MAGICLINK_NAME})(?![\\w/:])`,
+    'g',
+  );
+  applyMagicLinkPass(tree, providerMentionRegex, match => {
+    const provider = match[2];
+    const user = match[3];
+    const isSocial = provider === 'x';
+    if (!isSocial && !MAGICLINK_BASES[provider]) return null;
+    const href = isSocial
+      ? `https://x.com/${user}`
+      : `${MAGICLINK_BASES[provider]}/${user}`;
+    return magicLinkPrefix(
+      match[1],
+      magicLinkAnchor(href, `@${user}`, 'mention', provider),
+    );
+  });
+
+  const mentionRegex = new RegExp(
+    `(^|[^\\w@])@(${MAGICLINK_NAME})(?![\\w/:])`,
+    'g',
+  );
+  applyMagicLinkPass(tree, mentionRegex, match => {
+    const user = match[2];
+    return magicLinkPrefix(
+      match[1],
+      magicLinkAnchor(
+        `https://github.com/${user}`,
+        `@${user}`,
+        'mention',
+        'github',
+      ),
+    );
+  });
+}
+
+function applyFancyListTypes(parent: any) {
+  const kept: any[] = [];
+  let pendingType: string | null = null;
+  for (const child of parent.children ?? []) {
+    if (child?.type === 'comment') {
+      const value = String(child.value ?? '').trim();
+      if (/^markdown-docs-list-break$/.test(value)) continue;
+      const match = /^markdown-docs-list\s+type=([aAiI])$/.exec(value);
+      if (match) {
+        pendingType = match[1];
+        continue;
+      }
+      kept.push(child);
+      continue;
+    }
+    if (
+      child?.type === 'text' &&
+      /^\s*$/.test(String(child.value ?? ''))
+    ) {
+      kept.push(child);
+      continue;
+    }
+    if (isElement(child, 'ol')) {
+      if (pendingType) {
+        child.properties.type = pendingType;
+        addClass(child, 'markdown-docs-list');
+      }
+      pendingType = null;
+      kept.push(child);
+      continue;
+    }
+    pendingType = null;
+    kept.push(child);
+  }
+  parent.children = kept;
+}
+
+const NL2BR_TAGS = new Set([
+  'p',
+  'li',
+  'blockquote',
+  'td',
+  'th',
+  'dt',
+  'dd',
+  'figcaption',
+  'summary',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+]);
+
+function applyLineBreaks(parent: any) {
+  if (!isElement(parent) || !NL2BR_TAGS.has(parent.tagName)) return;
+  const result: any[] = [];
+  for (const child of parent.children ?? []) {
+    if (child?.type !== 'text') {
+      result.push(child);
+      continue;
+    }
+    const value = String(child.value);
+    if (/^\s*$/.test(value)) {
+      result.push(child);
+      continue;
+    }
+    const parts = value.split('\n');
+    if (parts.length === 1) {
+      result.push(child);
+      continue;
+    }
+    parts.forEach((part, index) => {
+      if (index > 0) result.push(element('br'));
+      if (part) result.push(textNode(part));
+    });
+  }
+  parent.children = result;
+}
+
 const AUTO_DIRECTION_TAGS = new Set([
   'p',
   'h1',
@@ -1948,6 +2736,7 @@ function transformParent(parent: any, ctx: ExtensionContext) {
   groupTabs(parent, ctx);
   groupCards(parent);
   transformLinks(parent);
+  applyFancyListTypes(parent);
   for (const child of parent.children) {
     if (
       isElement(child) &&
@@ -2144,6 +2933,7 @@ function transformParent(parent: any, ctx: ExtensionContext) {
   }
 
   wrapCaptions(parent);
+  applyLineBreaks(parent);
   applyAutoDirection(parent);
 
   for (const child of parent.children) {
@@ -2206,7 +2996,9 @@ export const rehypeMarkdownExtensions: Plugin = () => {
     };
     transformParent(tree, ctx);
     transformCrossReferencesTree(tree, ctx);
+    transformMagicLinksTree(tree);
     moveEndnotes(tree);
     replaceAbbreviations(tree, abbreviations, false);
+    restoreEscapes(tree);
   };
 };

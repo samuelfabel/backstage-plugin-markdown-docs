@@ -554,6 +554,7 @@ const schema = {
     // Keep class names for code highlighting, addons and extension styles.
     '*': [...(defaultSchema.attributes?.['*'] ?? []), 'className', 'data*'],
     progress: ['value', 'max'],
+    ol: ['type', 'start', 'className'],
     input: ['type', 'name', 'id', 'checked', 'disabled', 'className'],
     label: ['htmlFor', 'className'],
     // The default schema restricts li class names to `task-list-item`.

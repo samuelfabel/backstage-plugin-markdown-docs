@@ -334,6 +334,33 @@ Term
 
 [TOC]
 
+## Extended Markdown syntax
+
+Smart symbols: 1st, 2nd, 1/2, 3/4, and c/o Ada.
+
+Repository links: acme/docs#12 and acme/docs!7, mentions @octocat and @octocat/docs.
+
+Escaped text: \W\e\ \c\a\n\ \e\s\c\a\p\e\ and \*not italic\*.
+
+Better emphasis: *I'm italic. **I'm bold and italic.** I'm also italic.*
+
+<div class="markdown-docs-md-html" markdown="1">
+HTML block with **Markdown** and *emphasis*.
+</div>
+
+<p markdown="1">Inline *Markdown* in HTML.</p>
+
+<div markdown="span"># *Not* a header</div>
+
+Line one
+Line two
+
+a. Alpha one
+b. Alpha two
+
+i. Roman one
+ii. Roman two
+
 ## Footnotes
 
 GitHub style footnotes need no addon.[^1]

@@ -270,9 +270,9 @@ The plugin adds these Markdown and MkDocs style features in `MarkdownBody`. No e
 | Attribute lists    | `{: #id .class}` after a block, or at the end of a heading                   | Attributes on that block             |
 | Critic markup      | `{++add++}`, `{--drop--}`, `{==mark==}`, `{~~old~>new~~}`, `{>>note<<}`      | Inline change markup                 |
 | Emoji shortcodes   | `:smile:`, `:rocket:`, `:warning:`                                           | Unicode emoji                        |
-| Smart symbols      | `(tm)`, `(c)`, `(r)`, `+/-`, `-->`, `<--`, `<-->`, `=/=`                     | Unicode symbols                      |
+| Smart symbols      | `(tm)`, `(c)`, `(r)`, `+/-`, `-->`, `<--`, `<-->`, `=/=`, `c/o`, `1/2`, `1st` | Unicode symbols and superscript ordinals |
 | Progress bar       | `[=60% "Label"]`                                                             | `<progress>` element                 |
-| Fancy lists        | `1)` and `#.` ordered markers                                                | Normal ordered list                  |
+| Fancy lists        | `1)`, `#.`, `a.`, `A)`, `i.`, and `iv.` ordered markers                      | Ordered list with `type` attribute  |
 | Details blocks     | `/// details \| Title` and `:::{details}` blocks                             | `<details>` and `<summary>`          |
 | Callout directives | `:::{note}`, `:::{warning}`, `{.callout-tip}`, and `/// admonition \| Title` | Same boxes as the Admonitions addon  |
 | Content tabs       | `=== "Title"` with the content indented by 4 spaces                         | Tabs that group code blocks or content |
@@ -289,6 +289,11 @@ The plugin adds these Markdown and MkDocs style features in `MarkdownBody`. No e
 | Endnotes           | `/// endnotes \| Endnotes` marker with `[^1]` footnotes                     | Moves the footnote list to the marker |
 | Ruby               | `[漢字]{ruby=かんじ}`                                                         | `<ruby>` with `<rt>` reading           |
 | Text direction     | Auto per block; `[text]{dir=rtl}` and `{: dir=rtl }`                       | `dir="auto"` and explicit `dir`       |
+| Magic links        | `user/repo#12`, `user/repo!7`, `user/repo@hash`, `@user`, `@provider:user`   | Provider links with `magiclink-*` classes |
+| Escape all         | `\W`, `\ `, `\*not italic\*`, and `\` at line end                            | Literal characters, non-breaking space, and line break |
+| Better emphasis    | CommonMark rules such as `foo_bar_baz` and `***both***`                      | Emphasis and strong text             |
+| Markdown in HTML   | `markdown="1"`, `markdown="block"`, and `markdown="span"` attributes       | Markdown parsed inside HTML elements |
+| Line breaks        | Newline inside a paragraph, list item, or cell                              | `<br>` element                       |
 
 Inline syntax does not run inside code spans, fenced code blocks, HTML tags, link targets, or `$...$` math. The attribute list accepts `class`, `id`, `title`, `target`, `rel`, `dir`, `lang`, and `data-*` keys. Other keys, including `style`, are removed by the sanitizer.
 
@@ -389,11 +394,57 @@ Paragraph text.
 {: dir=rtl }
 ```
 
+### Smart symbols, magic links, and inline extras
+
+Smart symbols replace `(tm)`, `(c)`, `(r)`, `+/-`, arrows, `=/=`, care of `c/o`, common fractions such as `1/2` and `3/4`, and ordinal numbers such as `1st` and `2nd` with a superscript suffix.
+
+```markdown
+1st place, 1/2 cup, c/o Ada.
+```
+
+Magic links turn repository references and mentions into links. The default provider is GitHub. Add `github:`, `gitlab:`, or `bitbucket:` before a reference to use another provider. `#N` links to an issue, `!N` links to a pull request or merge request, `?N` links to a GitHub discussion, `@hash` links to a commit, and `@hash1...hash2` links to a compare view. Mentions accept `@user`, `@user/repo`, `@provider:user`, and `@provider:user/repo`; `@x:user` links to X. Links receive `magiclink`, `magiclink-<kind>`, and `magiclink-<provider>` classes. A bare `#1` or repository name without `user/repo` stays as text, and links inside code or existing links are left alone.
+
+```markdown
+See acme/docs#12, acme/docs!7, and acme/docs@abcdef1.
+Ask @octocat about @octocat/docs and gitlab:group/project#4.
+```
+
+Escape all treats a backslash before any character as a literal character. `\ ` produces a non-breaking space, and a backslash at the end of a line produces a line break. Escaped text is restored after other syntax passes, so `\[\@doe2020]` stays as text instead of a citation or mention. Code spans and fenced blocks keep their backslashes.
+
+```markdown
+\W\e\ can\ escape\ \*anything\* and \@octocat.
+```
+
+Better emphasis uses the CommonMark emphasis rules. Intraword underscores such as `foo_bar_baz` do not become emphasis, while `*I'm italic. **I'm bold and italic.** I'm also italic.*` nests emphasis and strong text.
+
+`md_in_html` parses Markdown inside HTML elements. `markdown="1"` or `markdown="block"` parses block content on block elements, and `markdown="span"` parses inline content. The `markdown` attribute is removed from the output. `pre`, `script`, `style`, `textarea`, `option`, `canvas`, and `math` are ignored.
+
+```html
+<div markdown="1">
+This is **Markdown** inside HTML.
+</div>
+
+<p markdown="1">Inline *Markdown* in HTML.</p>
+
+<div markdown="span"># *Not* a header</div>
+```
+
+`nl2br` turns a newline inside a paragraph, list item, blockquote, table cell, caption, or heading into a `<br>` element. Fenced code blocks and inline code keep their newlines.
+
+Alphabetical and Roman fancy lists use `a.`, `A.`, `a)`, `A)`, `i.`, `iv.`, and `I.` markers. The list gets the matching `<ol type="a|A|i|I">` attribute and a `markdown-docs-list` class. The starting value is kept, so `c.` starts an alphabetical list at 3. A single uppercase letter needs two spaces after the marker. `#.` and `#)` stay decimal ordered list markers.
+
+```markdown
+a. Alpha one
+b. Alpha two
+
+i. Roman one
+ii. Roman two
+```
+
 ## Not supported yet
 
 These items from the MkDocs, pymdownx, and Markdown extension list still need work:
 
-- `pymdownx.smartsymbols` ordinal replacements, `pymdownx.magiclink` repository references, `pymdownx.escapeall`, `pymdownx.betterem`, `md_in_html`, `nl2br`, and alphabetical or Roman fancy lists.
 - Diagram and math renderers without an addon: Kroki, Structurizr DSL, Observable Plot, MathJax, MathML, AsciiMath, Marp, MyST and Quarto full syntax, and Jupyter Markdown.
 - Image galleries, responsive images, lazy loading, SVG/iframe/video/audio embeddings, and YouTube or Vimeo embeds.
 

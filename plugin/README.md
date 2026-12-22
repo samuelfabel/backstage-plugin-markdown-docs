@@ -129,11 +129,13 @@ See [Install the optional addon packages](../docs/how-to/install-in-backstage-ap
 Footnotes (`[^1]` and `[^1]: text`) are part of GitHub Flavored Markdown and
 need no addon. Heading ids, table of contents, abbreviations, definition lists, underline,
 mark, insert, superscript, subscript, keyboard keys, spoilers, wiki links,
-attribute lists, critic markup, emoji shortcodes, smart symbols, progress bars,
-content tabs, tab blocks, captions, HTML blocks, cards, badges, buttons,
-clickable task lists, citations and bibliography blocks, cross references,
-endnotes, ruby readings, text direction, details blocks, and callout
-directives also work without an addon.
+attribute lists, critic markup, emoji shortcodes, smart symbols (including
+ordinals and fractions), progress bars, content tabs, tab blocks, captions,
+HTML blocks, Markdown inside HTML elements, cards, badges, buttons, clickable
+task lists, citations and bibliography blocks, cross references, endnotes, ruby
+readings, text direction, magic links for repository references and mentions,
+escape all, better emphasis, newline to `<br>`, alphabetical and Roman fancy
+lists, details blocks, and callout directives also work without an addon.
 Fenced code
 blocks are highlighted with a built-in highlighter, including titles, line
 numbers, highlighted lines, line wrap, `fold` folding, `codehilite`/`linenums`
