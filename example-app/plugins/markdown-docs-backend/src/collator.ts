@@ -1,6 +1,7 @@
 import { Readable } from 'node:stream';
 import { AuthService, UrlReaderService, LoggerService } from '@backstage/backend-plugin-api';
 import { catalogEntityReadPermission } from '@backstage/plugin-catalog-common/alpha';
+import type { Permission } from '@backstage/plugin-permission-common';
 import { IndexableDocument } from '@backstage/plugin-search-common';
 import { DocumentCollatorFactory } from '@backstage/plugin-search-common';
 import { localSource, listMarkdownFiles, readSourceFile } from './service/local';
@@ -15,7 +16,7 @@ export type MarkdownDocsCollatorOptions = {
 
 export class MarkdownDocsCollatorFactory implements DocumentCollatorFactory {
   type = 'markdown-docs';
-  visibilityPermission = catalogEntityReadPermission;
+  visibilityPermission: Permission = catalogEntityReadPermission;
   private catalog: any;
   private urlReader: UrlReaderService;
   private auth: AuthService;
