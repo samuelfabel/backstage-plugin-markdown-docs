@@ -135,7 +135,9 @@ HTML blocks, Markdown inside HTML elements, cards, badges, buttons, clickable
 task lists, citations and bibliography blocks, cross references, endnotes, ruby
 readings, text direction, magic links for repository references and mentions,
 escape all, better emphasis, newline to `<br>`, alphabetical and Roman fancy
-lists, details blocks, and callout directives also work without an addon.
+lists, details blocks, and callout directives also work without an addon. Native
+MathML, AsciiMath blocks, TeX math delimiters, Kroki diagram blocks, and Marp
+slides also work without an addon.
 Fenced code
 blocks are highlighted with a built-in highlighter, including titles, line
 numbers, highlighted lines, line wrap, `fold` folding, `codehilite`/`linenums`

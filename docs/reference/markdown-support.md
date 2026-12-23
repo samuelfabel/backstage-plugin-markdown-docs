@@ -49,6 +49,7 @@ Unsafe HTML is removed by the sanitizer. Do not rely on inline scripts, embedded
 Fenced code blocks use backticks or tildes (```js, ~~~python). The renderer keeps the `language-\*`class on the`code` element. Each Content addon finds its blocks by that class.
 
 - Known addon languages become rendered diagrams, math, or other output. The AdditionalDiagrams addon renders `gantt` and `gantt-chart` blocks, `class`, `class-diagram`, and `classdiagram` blocks, and `sequence`, `sequence-diagram`, and `sequencediagram` blocks with Mermaid.
+- `mathml` and `mml` blocks pass raw MathML through. `asciimath` and `am` blocks convert AsciiMath to MathML. `kroki-<type>` blocks embed a diagram image from Kroki. These need no addon.
 - Unknown languages stay as normal code blocks.
 - Structurizr DSL stays as a normal code block because the plugin has no browser renderer for it.
 - The CopyCode addon adds a copy button to visible code blocks.
@@ -198,6 +199,56 @@ Filters combine with `|`:
 
 Display math uses a fenced block with `math`, `katex`, `latex`, or `tex`. Inline math uses `$...$`. The ChemistryMatrix addon adds `chem`, `chemistry`, and `mhchem` blocks for chemical formulas, and `matrix` and `matrices` blocks for matrices. It uses `katex` and its `mhchem` extension. The TheoremProofAlgorithm addon adds `theorem`, `teorema`, `proof`, `prova`, `algorithm`, and `algoritmo` blocks with inline and display math. Details are in [Add math with KaTeX](../how-to/use-math.md) and the [built-in addons reference](addons.md).
 
+### Math without an addon
+
+MathML works without an addon. Raw `<math>` elements stay in the sanitized HTML, and a `mathml` or `mml` fenced block passes MathML through. An `asciimath` or `am` fenced block converts AsciiMath to MathML.
+
+TeX math delimiters also convert to MathML without an addon. Inline math uses `\(...\)`, and display math uses `\[...\]` or `$$...$$`. The supported TeX subset includes groups, superscripts and subscripts, `\frac`, `\sqrt`, `\text`, `\mathrm`, `\mathbf`, `\mathit`, Greek letters, common operators, and spaces. Delimiters and blocks inside code spans or fenced code stay as code.
+
+```markdown
+Raw MathML: <math><msup><mi>x</mi><mn>2</mn></msup></math>
+
+```mathml
+<math display="block"><mfrac><mn>1</mn><mn>2</mn></mfrac></math>
+```
+
+```asciimath
+sqrt(x^2 + y^2)
+```
+
+Inline TeX: \(a^2 + b^2 = c^2\)
+```
+
+## Kroki diagrams
+
+A fenced block with `kroki-<type>` asks Kroki for a diagram image. For example, `kroki-graphviz`, `kroki-mermaid`, or `kroki-plantuml`. The renderer compresses the source with deflate, encodes it with URL-safe base64, and inserts an `<img>` that points to `https://kroki.io/<type>/svg/<encoded>`. The diagram renders when the browser can reach Kroki. The block needs no addon.
+
+```markdown
+```kroki-graphviz
+digraph G {
+  a -> b;
+}
+```
+```
+
+## Slides with Marp
+
+Add `marp: true` to the YAML frontmatter to render a Marp slide deck. A line with `---` starts a new slide. Each slide becomes a `<section class="markdown-docs-slide">` inside a `.markdown-docs-slides` wrapper. A `<!-- _class: lead -->` directive adds classes to the current slide, and a `<!-- class: dark -->` directive adds classes to the current and later slides. A `---` line inside a fenced code block does not split a slide. Without `marp: true`, `---` stays a horizontal rule.
+
+```markdown
+---
+marp: true
+---
+
+# Slide one
+
+---
+
+<!-- _class: lead -->
+
+# Slide two
+```
+
 ## Admonitions and MDX
 
 Admonitions use `!!! type "Title"`, `> [!TYPE]`, or block directives such as `:::{note}` and `/// admonition | Title`. MDX uses a fenced `mdx` block. Details are in [Add admonitions and MDX blocks](../how-to/use-admonitions-and-mdx.md).
@@ -289,6 +340,11 @@ The plugin adds these Markdown and MkDocs style features in `MarkdownBody`. No e
 | Endnotes           | `/// endnotes \| Endnotes` marker with `[^1]` footnotes                     | Moves the footnote list to the marker |
 | Ruby               | `[漢字]{ruby=かんじ}`                                                         | `<ruby>` with `<rt>` reading           |
 | Text direction     | Auto per block; `[text]{dir=rtl}` and `{: dir=rtl }`                       | `dir="auto"` and explicit `dir`       |
+| MathML             | `<math>` or a `mathml` / `mml` fenced block                                   | Native MathML kept by the sanitizer   |
+| AsciiMath          | `asciimath` or `am` fenced block                                              | MathML output                         |
+| TeX math delimiters | `\(...\)`, `\[...\]`, and `$$...$$`                                        | MathML output without an addon        |
+| Kroki diagrams     | `kroki-<type>` fenced block                                                   | Diagram image from `https://kroki.io` |
+| Marp slides        | `marp: true` frontmatter and `---` slide separators                           | Stacked `section` slides              |
 | Magic links        | `user/repo#12`, `user/repo!7`, `user/repo@hash`, `@user`, `@provider:user`   | Provider links with `magiclink-*` classes |
 | Escape all         | `\W`, `\ `, `\*not italic\*`, and `\` at line end                            | Literal characters, non-breaking space, and line break |
 | Better emphasis    | CommonMark rules such as `foo_bar_baz` and `***both***`                      | Emphasis and strong text             |
@@ -447,7 +503,7 @@ ii. Roman two
 
 These items from the MkDocs, pymdownx, and Markdown extension list still need work:
 
-- Diagram and math renderers without an addon: Kroki, Structurizr DSL, Observable Plot, MathJax, MathML, AsciiMath, Marp, MyST and Quarto full syntax, and Jupyter Markdown.
+- Structurizr DSL and Observable Plot renderers, the full MathJax engine, MyST and Quarto syntax beyond the supported directives and callouts, and Jupyter Markdown.
 - Image galleries, responsive images, lazy loading, SVG/iframe/video/audio embeddings, and YouTube or Vimeo embeds.
 
 ## Unsupported or plain blocks

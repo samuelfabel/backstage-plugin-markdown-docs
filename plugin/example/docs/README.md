@@ -363,6 +363,36 @@ Roman list:
 i. Roman one
 ii. Roman two
 
+## Math and diagrams without an addon
+
+MathML inline: <math><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow></math> stays native.
+
+MathML block:
+
+```mathml
+<math display="block"><mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mn>2</mn></mfrac></math>
+```
+
+AsciiMath block:
+
+```asciimath
+sqrt(x^2 + y^2)
+```
+
+TeX delimiters: \(a^2 + b^2 = c^2\) and display:
+
+\[
+\frac{a}{b}
+\]
+
+Kroki graph:
+
+```kroki-graphviz
+digraph G {
+  a -> b;
+}
+```
+
 ## Footnotes
 
 GitHub style footnotes need no addon.[^1]

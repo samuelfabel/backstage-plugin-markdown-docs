@@ -1476,13 +1476,990 @@ function extractFences(source: string): FenceOptions[] {
   return fences;
 }
 
+const MATH_TOKEN_OPEN = '\uE010';
+const MATH_TOKEN_CLOSE = '\uE011';
+
+function pushMathToken(tokens: string[], html: string): string {
+  const index = tokens.push(html) - 1;
+  return `${MATH_TOKEN_OPEN}m${index}${MATH_TOKEN_CLOSE}`;
+}
+
+function restoreMathTokens(source: string, tokens: string[]): string {
+  return source.replace(
+    /\uE010m(\d+)\uE011/g,
+    (_match, index: string) => tokens[Number(index)] ?? '',
+  );
+}
+
+const TEX_SYMBOLS: Record<string, string> = {
+  alpha: 'α',
+  beta: 'β',
+  gamma: 'γ',
+  delta: 'δ',
+  epsilon: 'ε',
+  varepsilon: 'ε',
+  zeta: 'ζ',
+  eta: 'η',
+  theta: 'θ',
+  vartheta: 'ϑ',
+  iota: 'ι',
+  kappa: 'κ',
+  lambda: 'λ',
+  mu: 'μ',
+  nu: 'ν',
+  xi: 'ξ',
+  omicron: 'ο',
+  pi: 'π',
+  rho: 'ρ',
+  sigma: 'σ',
+  tau: 'τ',
+  upsilon: 'υ',
+  phi: 'φ',
+  varphi: 'φ',
+  chi: 'χ',
+  psi: 'ψ',
+  omega: 'ω',
+  Gamma: 'Γ',
+  Delta: 'Δ',
+  Theta: 'Θ',
+  Lambda: 'Λ',
+  Xi: 'Ξ',
+  Pi: 'Π',
+  Sigma: 'Σ',
+  Phi: 'Φ',
+  Psi: 'Ψ',
+  Omega: 'Ω',
+};
+
+const TEX_OPERATORS: Record<string, string> = {
+  cdot: '·',
+  times: '×',
+  div: '÷',
+  pm: '±',
+  mp: '∓',
+  le: '≤',
+  leq: '≤',
+  ge: '≥',
+  geq: '≥',
+  ne: '≠',
+  neq: '≠',
+  to: '→',
+  rightarrow: '→',
+  leftarrow: '←',
+  leftrightarrow: '↔',
+  Rightarrow: '⇒',
+  Leftarrow: '⇐',
+  sum: '∑',
+  prod: '∏',
+  int: '∫',
+  approx: '≈',
+  equiv: '≡',
+  sim: '∼',
+  propto: '∝',
+  circ: '∘',
+  degree: '°',
+  ldots: '…',
+  cdots: '⋯',
+};
+
+const TEX_FUNCTIONS = new Set([
+  'sin',
+  'cos',
+  'tan',
+  'cot',
+  'sec',
+  'csc',
+  'log',
+  'ln',
+  'exp',
+  'lim',
+  'max',
+  'min',
+  'sup',
+  'inf',
+  'det',
+  'gcd',
+  'deg',
+]);
+
+const TEX_SPACES: Record<string, string> = {
+  ',': '0.167em',
+  ':': '0.222em',
+  ';': '0.278em',
+  '!': '-0.167em',
+  ' ': '0.25em',
+};
+
+function texDelimiter(name: string): string {
+  if (name === 'langle') return '⟨';
+  if (name === 'rangle') return '⟩';
+  if (name === 'vert') return '|';
+  if (name === 'Vert') return '‖';
+  if (name === '.' || name === '') return '';
+  return name;
+}
+
+function texToMathML(source: string): string {
+  const s = source;
+  let index = 0;
+
+  function skipSpaces() {
+    while (index < s.length && /\s/.test(s[index])) index += 1;
+  }
+
+  function wrapRow(nodes: string[]): string {
+    if (nodes.length === 0) return '<mrow></mrow>';
+    if (nodes.length === 1) return nodes[0];
+    return `<mrow>${nodes.join('')}</mrow>`;
+  }
+
+  function readCommand(): string {
+    index += 1;
+    if (index >= s.length) return '';
+    if (!/[a-zA-Z]/.test(s[index])) {
+      const ch = s[index];
+      index += 1;
+      return ch;
+    }
+    const start = index;
+    while (index < s.length && /[a-zA-Z]/.test(s[index])) index += 1;
+    return s.slice(start, index);
+  }
+
+  function parseArg(): string {
+    skipSpaces();
+    if (s[index] === '{') {
+      index += 1;
+      const inner = parseSequence('}');
+      if (s[index] === '}') index += 1;
+      return wrapRow(inner);
+    }
+    return parseAtom();
+  }
+
+  function readRawGroup(): string {
+    skipSpaces();
+    if (s[index] === '{') {
+      index += 1;
+      let depth = 1;
+      let value = '';
+      while (index < s.length && depth > 0) {
+        const ch = s[index];
+        if (ch === '{') {
+          depth += 1;
+          value += ch;
+        } else if (ch === '}') {
+          depth -= 1;
+          if (depth > 0) value += ch;
+        } else {
+          value += ch;
+        }
+        index += 1;
+      }
+      return value;
+    }
+    if (index < s.length) {
+      const ch = s[index];
+      index += 1;
+      return ch;
+    }
+    return '';
+  }
+
+  function parseAtom(): string {
+    skipSpaces();
+    if (index >= s.length) return '';
+    const ch = s[index];
+    if (ch === '{') {
+      index += 1;
+      const inner = parseSequence('}');
+      if (s[index] === '}') index += 1;
+      return wrapRow(inner);
+    }
+    if (ch === '\\') {
+      const cmd = readCommand();
+      if (!cmd) return '';
+      if (cmd === 'frac' || cmd === 'dfrac' || cmd === 'tfrac') {
+        return `<mfrac>${parseArg()}${parseArg()}</mfrac>`;
+      }
+      if (cmd === 'sqrt') {
+        skipSpaces();
+        let rootIndex: string | null = null;
+        if (s[index] === '[') {
+          index += 1;
+          const inner = parseSequence(']');
+          if (s[index] === ']') index += 1;
+          rootIndex = wrapRow(inner);
+        }
+        const radicand = parseArg();
+        return rootIndex
+          ? `<mroot>${radicand}${rootIndex}</mroot>`
+          : `<msqrt>${radicand}</msqrt>`;
+      }
+      if (
+        cmd === 'text' ||
+        cmd === 'textrm' ||
+        cmd === 'texttt' ||
+        cmd === 'operatorname'
+      ) {
+        const raw = readRawGroup();
+        if (cmd === 'operatorname') return `<mi>${escapeHtml(raw)}</mi>`;
+        return `<mtext>${escapeHtml(raw)}</mtext>`;
+      }
+      if (cmd === 'mathrm' || cmd === 'mathbf' || cmd === 'mathit') {
+        const raw = readRawGroup();
+        const variant =
+          cmd === 'mathbf' ? 'bold' : cmd === 'mathit' ? 'italic' : 'normal';
+        return `<mstyle mathvariant="${variant}">${texToMathML(
+          raw,
+        )}</mstyle>`;
+      }
+      if (cmd === 'left' || cmd === 'right') {
+        skipSpaces();
+        if (index >= s.length) return '';
+        let delimiter: string;
+        if (s[index] === '\\') {
+          delimiter = texDelimiter(readCommand());
+        } else {
+          delimiter = texDelimiter(s[index]);
+          index += 1;
+        }
+        if (!delimiter) return '';
+        return `<mo stretchy="true">${escapeHtml(delimiter)}</mo>`;
+      }
+      if (cmd in TEX_SPACES) {
+        return `<mspace width="${TEX_SPACES[cmd]}"></mspace>`;
+      }
+      if (cmd === 'quad') return '<mspace width="1em"></mspace>';
+      if (cmd === 'qquad') return '<mspace width="2em"></mspace>';
+      if (cmd === '\\') return '<mspace width="0.5em"></mspace>';
+      if (TEX_SYMBOLS[cmd]) return `<mi>${TEX_SYMBOLS[cmd]}</mi>`;
+      if (cmd === 'infty') return '<mi>∞</mi>';
+      if (cmd === 'partial') return '<mi>∂</mi>';
+      if (cmd === 'nabla') return '<mi>∇</mi>';
+      if (TEX_OPERATORS[cmd]) {
+        return `<mo>${TEX_OPERATORS[cmd]}</mo>`;
+      }
+      if (TEX_FUNCTIONS.has(cmd)) return `<mi>${cmd}</mi>`;
+      if ('{}_%$&#'.includes(cmd)) {
+        return `<mo>${escapeHtml(cmd)}</mo>`;
+      }
+      return `<mi>${escapeHtml(cmd)}</mi>`;
+    }
+    if (/[0-9]/.test(ch)) {
+      const start = index;
+      while (index < s.length && /[0-9.]/.test(s[index])) index += 1;
+      return `<mn>${escapeHtml(s.slice(start, index))}</mn>`;
+    }
+    if (/[a-zA-Z]/.test(ch)) {
+      index += 1;
+      return `<mi>${escapeHtml(ch)}</mi>`;
+    }
+    if (ch === "'") {
+      index += 1;
+      return '<mo>′</mo>';
+    }
+    index += 1;
+    const operators: Record<string, string> = {
+      '-': '−',
+      '*': '∗',
+      '/': '/',
+      '+': '+',
+      '=': '=',
+      '<': '<',
+      '>': '>',
+      '(': '(',
+      ')': ')',
+      '[': '[',
+      ']': ']',
+      '|': '|',
+      ',': ',',
+      ';': ';',
+      ':': ':',
+      '!': '!',
+      '.': '.',
+    };
+    if (ch === '~') return '<mspace width="0.25em"></mspace>';
+    if (ch === '&') return '';
+    return `<mo>${escapeHtml(operators[ch] ?? ch)}</mo>`;
+  }
+
+  function parseSequence(stop?: string): string[] {
+    const nodes: string[] = [];
+    while (index < s.length) {
+      skipSpaces();
+      if (index >= s.length) break;
+      const ch = s[index];
+      if (stop && ch === stop) break;
+      if (ch === '}') {
+        if (stop === '}') break;
+        index += 1;
+        continue;
+      }
+      if (ch === '^' || ch === '_') {
+        const isSub = ch === '_';
+        index += 1;
+        const first = parseArg();
+        skipSpaces();
+        const other = isSub ? '^' : '_';
+        const base = nodes.pop() ?? '<mrow></mrow>';
+        if (s[index] === other) {
+          index += 1;
+          const second = parseArg();
+          nodes.push(
+            isSub
+              ? `<msubsup>${base}${first}${second}</msubsup>`
+              : `<msubsup>${base}${second}${first}</msubsup>`,
+          );
+        } else {
+          nodes.push(
+            isSub
+              ? `<msub>${base}${first}</msub>`
+              : `<msup>${base}${first}</msup>`,
+          );
+        }
+        continue;
+      }
+      const atom = parseAtom();
+      if (atom) nodes.push(atom);
+    }
+    return nodes;
+  }
+
+  return parseSequence().join('');
+}
+
+const ASCII_SYMBOLS: Record<string, string> = {
+  alpha: 'α',
+  beta: 'β',
+  gamma: 'γ',
+  delta: 'δ',
+  epsilon: 'ε',
+  varepsilon: 'ε',
+  zeta: 'ζ',
+  eta: 'η',
+  theta: 'θ',
+  iota: 'ι',
+  kappa: 'κ',
+  lambda: 'λ',
+  mu: 'μ',
+  nu: 'ν',
+  xi: 'ξ',
+  omicron: 'ο',
+  pi: 'π',
+  rho: 'ρ',
+  sigma: 'σ',
+  tau: 'τ',
+  upsilon: 'υ',
+  phi: 'φ',
+  varphi: 'φ',
+  chi: 'χ',
+  psi: 'ψ',
+  omega: 'ω',
+  Gamma: 'Γ',
+  Delta: 'Δ',
+  Theta: 'Θ',
+  Lambda: 'Λ',
+  Xi: 'Ξ',
+  Pi: 'Π',
+  Sigma: 'Σ',
+  Phi: 'Φ',
+  Psi: 'Ψ',
+  Omega: 'Ω',
+  oo: '∞',
+};
+
+const ASCII_OPERATORS: Record<string, string> = {
+  '<=': '≤',
+  '>=': '≥',
+  '!=': '≠',
+  '->': '→',
+  '<-': '←',
+  '+-': '±',
+  xx: '×',
+  '-:': '÷',
+  '~=': '≅',
+  '+': '+',
+  '-': '−',
+  '*': '⋅',
+  '=': '=',
+  '<': '<',
+  '>': '>',
+  '(': '(',
+  ')': ')',
+  '[': '[',
+  ']': ']',
+  '|': '|',
+  ',': ',',
+};
+
+const ASCII_FUNCTIONS = new Set([
+  'sin',
+  'cos',
+  'tan',
+  'cot',
+  'sec',
+  'csc',
+  'log',
+  'ln',
+  'exp',
+  'lim',
+  'max',
+  'min',
+  'det',
+]);
+
+type AsciiToken = {
+  type: 'ident' | 'number' | 'string' | 'op';
+  value: string;
+};
+
+function tokenizeAsciiMath(source: string): AsciiToken[] {
+  const tokens: AsciiToken[] = [];
+  const twoCharOps = ['<=', '>=', '!=', '->', '<-', '+-', 'xx', '-:', '~='];
+  let index = 0;
+  while (index < source.length) {
+    const ch = source[index];
+    if (/\s/.test(ch)) {
+      index += 1;
+      continue;
+    }
+    if (ch === '"') {
+      let j = index + 1;
+      let value = '';
+      while (j < source.length && source[j] !== '"') {
+        value += source[j];
+        j += 1;
+      }
+      index = j < source.length ? j + 1 : j;
+      tokens.push({ type: 'string', value });
+      continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      let j = index;
+      while (j < source.length && /[0-9.]/.test(source[j])) j += 1;
+      tokens.push({ type: 'number', value: source.slice(index, j) });
+      index = j;
+      continue;
+    }
+    if (/[A-Za-z]/.test(ch)) {
+      let j = index;
+      while (j < source.length && /[A-Za-z]/.test(source[j])) j += 1;
+      tokens.push({ type: 'ident', value: source.slice(index, j) });
+      index = j;
+      continue;
+    }
+    const two = source.slice(index, index + 2);
+    if (twoCharOps.includes(two)) {
+      tokens.push({ type: 'op', value: two });
+      index += 2;
+      continue;
+    }
+    tokens.push({ type: 'op', value: ch });
+    index += 1;
+  }
+  return tokens;
+}
+
+function asciiMathToMathML(source: string): string {
+  const tokens = tokenizeAsciiMath(source);
+  let pos = 0;
+
+  const peek = () => tokens[pos];
+  const isStop = (stop: string[]) => {
+    const token = peek();
+    return !token || (token.type === 'op' && stop.includes(token.value));
+  };
+  const wrapRow = (nodes: string[]): string => {
+    if (nodes.length === 0) return '<mrow></mrow>';
+    if (nodes.length === 1) return nodes[0];
+    return `<mrow>${nodes.join('')}</mrow>`;
+  };
+
+  function parseSequence(stop: string[]): string[] {
+    const nodes: string[] = [];
+    while (!isStop(stop)) {
+      const token = peek();
+      if (token.type === 'op' && token.value === ',') {
+        pos += 1;
+        nodes.push('<mo>,</mo>');
+        continue;
+      }
+      nodes.push(parseTerm());
+    }
+    return nodes;
+  }
+
+  function parseTerm(): string {
+    let left = parsePower();
+    while (peek()?.type === 'op' && peek()?.value === '/') {
+      pos += 1;
+      const right = parsePower();
+      left = `<mfrac>${left}${right}</mfrac>`;
+    }
+    return left;
+  }
+
+  function parseScript(): string {
+    const token = peek();
+    if (token?.type === 'op' && token.value === '(') {
+      pos += 1;
+      const inner = parseSequence([')']);
+      if (peek()?.value === ')') pos += 1;
+      return wrapRow(inner);
+    }
+    return parsePrimary();
+  }
+
+  function parsePower(): string {
+    let base = parsePrimary();
+    while (peek()?.type === 'op' && (peek()?.value === '^' || peek()?.value === '_')) {
+      const op = peek()!.value;
+      pos += 1;
+      const script = parseScript();
+      if (op === '^') base = `<msup>${base}${script}</msup>`;
+      else base = `<msub>${base}${script}</msub>`;
+    }
+    return base;
+  }
+
+  function parseParenthesized(): string[] {
+    // current token is `(`
+    pos += 1;
+    const inner = parseSequence([')']);
+    if (peek()?.value === ')') pos += 1;
+    return inner;
+  }
+
+  function parsePrimary(): string {
+    const token = peek();
+    if (!token) return '';
+    if (token.type === 'string') {
+      pos += 1;
+      return `<mtext>${escapeHtml(token.value)}</mtext>`;
+    }
+    if (token.type === 'number') {
+      pos += 1;
+      return `<mn>${escapeHtml(token.value)}</mn>`;
+    }
+    if (token.type === 'ident') {
+      pos += 1;
+      const name = token.value;
+      if (name === 'sqrt') {
+        const tokenNext = peek();
+        let inner: string[];
+        if (tokenNext?.type === 'op' && tokenNext.value === '(') {
+          inner = parseParenthesized();
+        } else {
+          inner = [parsePrimary()];
+        }
+        return `<msqrt>${wrapRow(inner)}</msqrt>`;
+      }
+      if (name === 'root') {
+        let radicand: string[] = [];
+        let rootIndex: string[] = [];
+        if (peek()?.type === 'op' && peek()?.value === '(') {
+          rootIndex = parseParenthesized();
+        }
+        if (peek()?.type === 'op' && peek()?.value === '(') {
+          radicand = parseParenthesized();
+        } else {
+          radicand = [parsePrimary()];
+        }
+        return `<mroot>${wrapRow(radicand)}${wrapRow(rootIndex)}</mroot>`;
+      }
+      if (name === 'abs' || name === 'norm' || name === 'floor' || name === 'ceil') {
+        const inner =
+          peek()?.type === 'op' && peek()?.value === '('
+            ? parseParenthesized()
+            : [parsePrimary()];
+        const open =
+          name === 'abs'
+            ? '|'
+            : name === 'norm'
+              ? '‖'
+              : name === 'floor'
+                ? '⌊'
+                : '⌈';
+        const close =
+          name === 'abs'
+            ? '|'
+            : name === 'norm'
+              ? '‖'
+              : name === 'floor'
+                ? '⌋'
+                : '⌉';
+        return `<mrow><mo>${open}</mo>${wrapRow(inner)}<mo>${close}</mo></mrow>`;
+      }
+      if (ASCII_SYMBOLS[name]) return `<mi>${ASCII_SYMBOLS[name]}</mi>`;
+      if (ASCII_FUNCTIONS.has(name)) return `<mi>${name}</mi>`;
+      if (name.length === 1) return `<mi>${escapeHtml(name)}</mi>`;
+      return name
+        .split('')
+        .map(letter => `<mi>${escapeHtml(letter)}</mi>`)
+        .join('');
+    }
+    pos += 1;
+    const value = token.value;
+    if (value === '(') {
+      pos -= 1;
+      const inner = parseParenthesized();
+      return `<mrow><mo>(</mo>${wrapRow(inner)}<mo>)</mo></mrow>`;
+    }
+    if (value === '[') {
+      pos -= 1;
+      const inner = parseParenthesized();
+      return `<mrow><mo>[</mo>${wrapRow(inner)}<mo>]</mo></mrow>`;
+    }
+    if (value === '{') {
+      pos -= 1;
+      const inner = parseParenthesized();
+      return `<mrow>${wrapRow(inner)}</mrow>`;
+    }
+    if (ASCII_OPERATORS[value]) {
+      return `<mo>${escapeHtml(ASCII_OPERATORS[value])}</mo>`;
+    }
+    return `<mo>${escapeHtml(value)}</mo>`;
+  }
+
+  return wrapRow(parseSequence([]));
+}
+
+function utf8Bytes(value: string): number[] {
+  const bytes: number[] = [];
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.codePointAt(i)!;
+    if (code > 0xffff) i += 1;
+    if (code < 0x80) bytes.push(code);
+    else if (code < 0x800) {
+      bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
+    } else if (code < 0x10000) {
+      bytes.push(
+        0xe0 | (code >> 12),
+        0x80 | ((code >> 6) & 0x3f),
+        0x80 | (code & 0x3f),
+      );
+    } else {
+      bytes.push(
+        0xf0 | (code >> 18),
+        0x80 | ((code >> 12) & 0x3f),
+        0x80 | ((code >> 6) & 0x3f),
+        0x80 | (code & 0x3f),
+      );
+    }
+  }
+  return bytes;
+}
+
+function deflateStored(data: number[]): number[] {
+  const out = [0x78, 0x01];
+  if (data.length === 0) {
+    out.push(0x01, 0x00, 0x00, 0xff, 0xff);
+  } else {
+    for (let offset = 0; offset < data.length; offset += 65535) {
+      const chunk = data.slice(offset, offset + 65535);
+      const final = offset + chunk.length >= data.length;
+      out.push(final ? 0x01 : 0x00);
+      out.push(chunk.length & 0xff, (chunk.length >> 8) & 0xff);
+      const nlen = ~chunk.length & 0xffff;
+      out.push(nlen & 0xff, (nlen >> 8) & 0xff);
+      out.push(...chunk);
+    }
+  }
+  let a = 1;
+  let b = 0;
+  for (const byte of data) {
+    a = (a + byte) % 65521;
+    b = (b + a) % 65521;
+  }
+  const adler = ((b << 16) | a) >>> 0;
+  out.push(
+    (adler >>> 24) & 0xff,
+    (adler >>> 16) & 0xff,
+    (adler >>> 8) & 0xff,
+    adler & 0xff,
+  );
+  return out;
+}
+
+const BASE64URL =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+function base64UrlEncode(bytes: number[]): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const b0 = bytes[i];
+    const b1 = i + 1 < bytes.length ? bytes[i + 1] : 0;
+    const b2 = i + 2 < bytes.length ? bytes[i + 2] : 0;
+    const triple = (b0 << 16) | (b1 << 8) | b2;
+    out += BASE64URL[(triple >> 18) & 63];
+    out += BASE64URL[(triple >> 12) & 63];
+    out += i + 1 < bytes.length ? BASE64URL[(triple >> 6) & 63] : '=';
+    out += i + 2 < bytes.length ? BASE64URL[triple & 63] : '=';
+  }
+  return out;
+}
+
+function krokiEncode(source: string): string {
+  return base64UrlEncode(deflateStored(utf8Bytes(source)));
+}
+
+function isMarpDocument(source: string): boolean {
+  const yaml = /^---\s*\n([\s\S]*?)\n(?:---|\.\.\.)\s*(?:\n|$)/.exec(
+    source,
+  );
+  return Boolean(yaml && /^\s*marp\s*:\s*true\s*$/im.test(yaml[1]));
+}
+
+function preprocessMarpSlides(source: string): string {
+  const lines = source.split('\n');
+  const slides: Array<{ classes: string[]; lines: string[] }> = [
+    { classes: [], lines: [] },
+  ];
+  let fence: { char: string; len: number } | null = null;
+  let globalClasses: string[] = [];
+  const classDirective =
+    /^\s*<!--\s*(_?class)\s*:\s*([^>]+?)\s*-->\s*$/i;
+
+  for (const line of lines) {
+    if (fence) {
+      slides[slides.length - 1].lines.push(line);
+      const close = new RegExp(`^\\s*${fence.char}{${fence.len},}\\s*$`);
+      if (close.test(line)) fence = null;
+      continue;
+    }
+    const open = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (open) {
+      fence = { char: open[1][0], len: open[1].length };
+      slides[slides.length - 1].lines.push(line);
+      continue;
+    }
+    const directive = classDirective.exec(line);
+    if (directive) {
+      const classes = directive[2]
+        .split(/\s+/)
+        .map(name => name.replace(/[^\w-]/g, ''))
+        .filter(Boolean);
+      if (directive[1] === '_class') {
+        slides[slides.length - 1].classes.push(...classes);
+      } else {
+        globalClasses = classes;
+        slides[slides.length - 1].classes.push(...classes);
+      }
+      continue;
+    }
+    if (/^\s*---\s*$/.test(line)) {
+      slides.push({ classes: [...globalClasses], lines: [] });
+      continue;
+    }
+    slides[slides.length - 1].lines.push(line);
+  }
+
+  const out: string[] = ['<div class="markdown-docs-slides">', ''];
+  for (const slide of slides) {
+    const classes = ['markdown-docs-slide', ...slide.classes];
+    const body = slide.lines.join('\n').trim();
+    out.push(`<section class="${classes.join(' ')}">`, '');
+    if (body) out.push(body, '');
+    out.push('</section>', '');
+  }
+  out.push('</div>', '');
+  return out.join('\n');
+}
+
+function preprocessMath(source: string, tokens: string[]): string {
+  const lines = source.split('\n');
+  const out: string[] = [];
+  let fence: { char: string; len: number } | null = null;
+  let block: { opener: string; closer: string; lines: string[] } | null =
+    null;
+
+  for (const line of lines) {
+    if (block) {
+      const closeIndex = line.indexOf(block.closer);
+      if (closeIndex === -1) {
+        block.lines.push(line);
+        continue;
+      }
+      block.lines.push(line.slice(0, closeIndex));
+      const math = block.lines.join('\n').trim();
+      const html = `<div class="markdown-docs-math markdown-docs-math-display"><math display="block">${texToMathML(
+        math,
+      )}</math></div>`;
+      out.push('', pushMathToken(tokens, html), '');
+      const suffix = line.slice(closeIndex + block.closer.length);
+      if (suffix.trim()) out.push(suffix);
+      block = null;
+      continue;
+    }
+    if (fence) {
+      out.push(line);
+      const close = new RegExp(`^\\s*${fence.char}{${fence.len},}\\s*$`);
+      if (close.test(line)) fence = null;
+      continue;
+    }
+    const open = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (open) {
+      fence = { char: open[1][0], len: open[1].length };
+      out.push(line);
+      continue;
+    }
+
+    let result = '';
+    let index = 0;
+    let openedBlock = false;
+    while (index < line.length) {
+      const ch = line[index];
+      if (ch === '`') {
+        let ticks = 1;
+        while (index + ticks < line.length && line[index + ticks] === '`') {
+          ticks += 1;
+        }
+        const run = '`'.repeat(ticks);
+        const close = line.indexOf(run, index + ticks);
+        if (close !== -1) {
+          result += line.slice(index, close + ticks);
+          index = close + ticks;
+          continue;
+        }
+        result += run;
+        index += ticks;
+        continue;
+      }
+      if (ch === '$' && line[index + 1] === '$') {
+        const end = line.indexOf('$$', index + 2);
+        if (end !== -1) {
+          const html = `<div class="markdown-docs-math markdown-docs-math-display"><math display="block">${texToMathML(
+            line.slice(index + 2, end),
+          )}</math></div>`;
+          result += pushMathToken(tokens, html);
+          index = end + 2;
+          continue;
+        }
+        if (
+          result.trim() === '' &&
+          line.slice(index + 2).trim() === ''
+        ) {
+          block = { opener: '$$', closer: '$$', lines: [] };
+          openedBlock = true;
+          break;
+        }
+        result += ch;
+        index += 1;
+        continue;
+      }
+      if (ch === '\\' && line[index + 1] === '[') {
+        const end = line.indexOf('\\]', index + 2);
+        if (end !== -1) {
+          const html = `<div class="markdown-docs-math markdown-docs-math-display"><math display="block">${texToMathML(
+            line.slice(index + 2, end),
+          )}</math></div>`;
+          result += pushMathToken(tokens, html);
+          index = end + 2;
+          continue;
+        }
+        if (
+          result.trim() === '' &&
+          line.slice(index + 2).trim() === ''
+        ) {
+          block = { opener: '\\[', closer: '\\]', lines: [] };
+          openedBlock = true;
+          break;
+        }
+        result += ch;
+        index += 1;
+        continue;
+      }
+      if (ch === '\\' && line[index + 1] === '(') {
+        const end = line.indexOf('\\)', index + 2);
+        if (end !== -1) {
+          const html = `<span class="markdown-docs-math markdown-docs-math-inline"><math>${texToMathML(
+            line.slice(index + 2, end),
+          )}</math></span>`;
+          result += pushMathToken(tokens, html);
+          index = end + 2;
+          continue;
+        }
+      }
+      result += ch;
+      index += 1;
+    }
+    if (openedBlock) continue;
+    out.push(result);
+  }
+  if (block) {
+    out.push(block.opener, ...block.lines);
+  }
+  return out.join('\n');
+}
+
+function preprocessDiagramFences(
+  source: string,
+  tokens: string[],
+): string {
+  const lines = source.split('\n');
+  const out: string[] = [];
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index];
+    const open = /^(\s*)(`{3,}|~{3,})(.*)$/.exec(line);
+    if (!open) {
+      out.push(line);
+      index += 1;
+      continue;
+    }
+    const marker = open[2];
+    const info = open[3].trim();
+    const language = info.split(/\s+/)[0].toLowerCase();
+    const char = marker[0];
+    const close = new RegExp(`^\\s*${char === '`' ? '`' : '~'}{${marker.length},}\\s*$`);
+    let end = index + 1;
+    while (end < lines.length && !close.test(lines[end])) end += 1;
+    if (end >= lines.length) {
+      out.push(line);
+      index += 1;
+      continue;
+    }
+    const bodyLines = lines.slice(index + 1, end);
+    if (language === 'asciimath' || language === 'am') {
+      const math = asciiMathToMathML(bodyLines.join('\n').trim());
+      const html = `<div class="markdown-docs-math markdown-docs-asciimath"><math display="block">${math}</math></div>`;
+      out.push('', pushMathToken(tokens, html), '');
+    } else if (language === 'mathml' || language === 'mml') {
+      const trimmed = bodyLines.join('\n').trim();
+      const math = /^<math[\s>]/i.test(trimmed)
+        ? trimmed
+        : `<math display="block">${trimmed}</math>`;
+      const html = `<div class="markdown-docs-math markdown-docs-mathml">${math}</div>`;
+      out.push('', pushMathToken(tokens, html), '');
+    } else if (/^kroki-[a-z][a-z0-9-]*$/.test(language)) {
+      const type = language.slice('kroki-'.length);
+      const body = bodyLines.join('\n').replace(/\n$/, '');
+      const src = `https://kroki.io/${type}/svg/${krokiEncode(body)}`;
+      const html = `<div class="markdown-docs-diagram markdown-docs-kroki" data-kroki-type="${type}"><img src="${escapeHtml(
+        src,
+      )}" alt="Kroki ${type} diagram"></div>`;
+      out.push('', pushMathToken(tokens, html), '');
+    } else {
+      out.push(...lines.slice(index, end + 1));
+    }
+    index = end + 1;
+  }
+  return out.join('\n');
+}
+
 export function prepareMarkdown(source: string): {
   markdown: string;
   data: MarkdownExtensionData;
 } {
   let markdown = source.replace(/\r\n?/g, '\n');
+  const marp = isMarpDocument(markdown);
   markdown = stripFrontmatter(markdown);
+  if (marp) markdown = preprocessMarpSlides(markdown);
+  const mathTokens: string[] = [];
+  markdown = preprocessMath(markdown, mathTokens);
   markdown = preprocessEscapeAll(markdown);
+  markdown = preprocessDiagramFences(markdown, mathTokens);
   const extracted = extractAbbreviations(markdown);
   const bibliography = extractBibliography(extracted.markdown);
   markdown = preprocessMdInHtmlBlocks(bibliography.markdown);
@@ -1493,6 +2470,7 @@ export function prepareMarkdown(source: string): {
   markdown = preprocessTocMarker(markdown);
   markdown = transformInline(markdown, bibliography.citations);
   markdown = preprocessMdInHtmlSpans(markdown);
+  markdown = restoreMathTokens(markdown, mathTokens);
   return {
     markdown,
     data: {

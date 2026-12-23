@@ -26,6 +26,7 @@
 - Renders fenced blocks with built-in addons: Mermaid, additional Gantt/class/sequence diagrams, PlantUML, D2, Graphviz, Vega and Vega-Lite, KaTeX math, chemical formulas and matrices, theorem/proof/algorithm blocks, MkDocs and GitHub admonitions, Markmap mind maps, DBML tables, and MDX.
 - Adds draw.io and LikeC4 blocks through two separate addon packages. Both render in the browser without a static draw.io viewer script or a LikeC4 build step.
 - Renders inline math with `$...$`.
+- Renders MathML directly, converts AsciiMath and TeX math delimiters to MathML, embeds Kroki diagrams with `kroki-<type>` blocks, and shows Marp slide decks with `marp: true` frontmatter.
 - Adds a copy button to code blocks and a toolbar button that changes the text size from 100% to 150%.
 - Loads addon renderer libraries only when their block appears, and keeps working when a library is missing.
 - Accepts custom addons as extensions of the `markdown-docs` frontend plugin.
