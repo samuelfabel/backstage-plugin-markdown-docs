@@ -6,23 +6,21 @@
     "node": "^24.15.0 || ^26.13.0"
   },
   "scripts": {
-    "start": "yarn check:plugins && backstage-cli repo start",
-    "build:backend": "yarn check:plugins && yarn workspace backend build",
-    "build:all": "yarn check:plugins && backstage-cli repo build --all",
-    "build-image": "yarn check:plugins && yarn workspace backend build-image",
-    "tsc": "yarn check:plugins && tsc",
-    "tsc:full": "tsc --skipLibCheck false --incremental false",
-    "check:plugins": "node scripts/check-plugin-sync.mjs",
-    "test:checker": "node --test scripts/check-plugin-sync.test.mjs",
-    "verify:optional-addons": "node scripts/verify-optional-addons.mjs",
-    "sync:plugins": "node scripts/check-plugin-sync.mjs --fix",
+    "link:plugins": "node scripts/link-plugin-node-modules.mjs",
+    "start": "yarn link:plugins && backstage-cli repo start",
+    "build:backend": "yarn link:plugins && yarn workspace backend build",
+    "build:all": "yarn link:plugins && backstage-cli repo build --all",
+    "build-image": "yarn link:plugins && yarn workspace backend build-image",
+    "tsc": "yarn link:plugins && tsc",
+    "tsc:full": "yarn link:plugins && tsc --skipLibCheck false --incremental false",
+    "verify:optional-addons": "yarn link:plugins && node scripts/verify-optional-addons.mjs",
     "clean": "backstage-cli repo clean",
-    "test": "yarn check:plugins && backstage-cli repo test",
-    "test:all": "yarn check:plugins && backstage-cli repo test --coverage",
-    "test:e2e": "yarn check:plugins && playwright test",
+    "test": "yarn link:plugins && backstage-cli repo test",
+    "test:all": "yarn link:plugins && backstage-cli repo test --coverage",
+    "test:e2e": "yarn link:plugins && playwright test",
     "fix": "backstage-cli repo fix",
-    "lint": "yarn check:plugins && backstage-cli repo lint --since origin/master",
-    "lint:all": "yarn check:plugins && backstage-cli repo lint",
+    "lint": "yarn link:plugins && backstage-cli repo lint --since origin/master",
+    "lint:all": "yarn link:plugins && backstage-cli repo lint",
     "prettier:check": "prettier --check .",
     "new": "backstage-cli new"
   },
@@ -36,8 +34,7 @@
     }
   },
   "workspaces": [
-    "packages/*",
-    "plugins/*"
+    "packages/*"
   ],
   "devDependencies": {
     "@backstage/cli": "^0.36.8",

@@ -40,25 +40,18 @@ pinned Yarn 4 too. The repository root is not a Yarn project: it uses npm and
 `package-lock.json`. A `yarn` command run there uses Yarn 1 and fails with
 "Command prettier not found" and similar errors.
 
-### Plugin copies
+### Plugin packages
 
-`plugins/markdown-docs` and `plugins/markdown-docs-backend` are copies of
-`../plugin/frontend` and `../plugin/backend`. A copy can go stale. `yarn start`,
-`yarn tsc`, `yarn build:all`, `yarn build:backend`, `yarn build-image`,
-`yarn test`, `yarn test:all`, `yarn test:e2e`, `yarn lint` and `yarn lint:all`
-first run `yarn check:plugins`. The check lists each difference and exits with code 1, so
-the app does not start and the build does not pass with an old copy. To copy the
-plugin again, run:
+The app refers to `../plugin/frontend` and `../plugin/backend` with `portal:`
+dependencies in `packages/app/package.json` and `packages/backend/package.json`.
+There are no copies inside `example-app`. Changes in `plugin/` apply to the app
+directly; run `yarn install` in `example-app` again only when a plugin
+`package.json` changes.
 
-```sh
-yarn sync:plugins
-```
-
-The checker also has unit tests:
-
-```sh
-yarn test:checker
-```
+`yarn link:plugins` points `plugin/frontend/node_modules` and
+`plugin/backend/node_modules` at `example-app/node_modules`, so TypeScript,
+Jest and the bundler find packages from the plugin source files. The app
+scripts run this step for you.
 
 To check the optional addon libraries, run:
 
@@ -71,9 +64,5 @@ frontend and runs `packages/app/src/optional-addons.test.tsx`. The test expects
 an install notice for the math blocks and normal DBML output. The command puts
 `katex` back at the end.
 
-A pre-commit hook in `.githooks/pre-commit` runs the same check before each
-commit. The hook is not installed until you set
-`git config core.hooksPath .githooks`.
-
-CI (`.github/workflows/ci.yml`) runs the check, the unit tests, `yarn tsc`,
-and the browser tests in `example-app`.
+CI (`.github/workflows/ci.yml`) runs the unit tests, `yarn tsc`, and the
+browser tests in `example-app`.

@@ -17,8 +17,6 @@ jobs:
           node-version: 24
       - run: corepack enable
       - run: yarn install --immutable
-      - run: yarn check:plugins
-      - run: yarn test:checker
       - run: CI=true yarn test
       - run: yarn tsc
       - run: yarn playwright install --with-deps chrome

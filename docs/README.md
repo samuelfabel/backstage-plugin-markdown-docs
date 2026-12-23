@@ -35,7 +35,7 @@ Use this index to find the page that matches your goal.
 - [Add admonitions and MDX blocks](how-to/use-admonitions-and-mdx.md): add MkDocs and GitHub callout boxes and compile fenced MDX blocks.
 - [Use the copy button and text size controls](how-to/use-copy-code-and-text-size.md): copy code blocks and change the documentation text size.
 - [Create a custom addon](how-to/create-a-custom-addon.md): write content and settings addons and register them in a Backstage app.
-- [Develop and test the plugin locally](how-to/develop-and-test-locally.md): run the example app, sync plugin copies, run typecheck and tests, and check optional addon libraries.
+- [Develop and test the plugin locally](how-to/develop-and-test-locally.md): run the example app, run typecheck and tests, and check optional addon libraries.
 
 ## Reference
 
