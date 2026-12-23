@@ -13863,10 +13863,13 @@ __metadata:
     "@backstage/ui": "npm:^0.20.0"
     "@d2lang/d2": "npm:^0.4.0"
     "@dbml/core": "npm:^13.1.1"
+    "@likec4/diagram": "npm:1.55.0"
+    "@likec4/language-services": "npm:1.55.0"
     "@markmap/parse": "npm:^1.1.2"
     "@markmap/view": "npm:^1.1.2"
     "@material-ui/core": "npm:^4.12.2"
     "@material-ui/icons": "npm:^4.9.1"
+    "@maxgraph/core": "npm:^0.25.3"
     "@mdx-js/mdx": "npm:^3.1.1"
     "@observablehq/plot": "npm:^0.6.19"
     "@playwright/test": "npm:^1.32.3"
@@ -13874,14 +13877,14 @@ __metadata:
     "@testing-library/jest-dom": "npm:^6.0.0"
     "@testing-library/react": "npm:^14.0.0"
     "@testing-library/user-event": "npm:^14.0.0"
+    "@types/pako": "npm:^2.0.3"
     "@types/react-dom": "npm:*"
     "@viz-js/viz": "npm:^3.32.0"
     backstage-plugin-markdown-docs: "workspace:*"
-    backstage-plugin-markdown-docs-drawio: "workspace:*"
-    backstage-plugin-markdown-docs-likec4: "workspace:*"
     cross-env: "npm:^7.0.0"
     katex: "npm:^0.19.1"
     mermaid: "npm:^12.4.1"
+    pako: "npm:^2.1.0"
     plantuml-encoder: "npm:^1.4.0"
     react: "npm:^18.0.2"
     react-dom: "npm:^18.0.2"
@@ -14536,38 +14539,6 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"backstage-plugin-markdown-docs-drawio@workspace:*, backstage-plugin-markdown-docs-drawio@workspace:plugins/markdown-docs-drawio":
-  version: 0.0.0-use.local
-  resolution: "backstage-plugin-markdown-docs-drawio@workspace:plugins/markdown-docs-drawio"
-  dependencies:
-    "@backstage/frontend-plugin-api": "npm:^1.0.0"
-    "@maxgraph/core": "npm:^0.25.3"
-    "@types/pako": "npm:^2.0.3"
-    "@types/react": "npm:^18.3.32"
-    backstage-plugin-markdown-docs: "workspace:*"
-    pako: "npm:^2.1.0"
-    react: "npm:^18.0.0"
-    react-dom: "npm:^18.0.0"
-    typescript: "npm:^5.0.0"
-  languageName: unknown
-  linkType: soft
-
-"backstage-plugin-markdown-docs-likec4@workspace:*, backstage-plugin-markdown-docs-likec4@workspace:plugins/markdown-docs-likec4":
-  version: 0.0.0-use.local
-  resolution: "backstage-plugin-markdown-docs-likec4@workspace:plugins/markdown-docs-likec4"
-  dependencies:
-    "@backstage/frontend-plugin-api": "npm:^1.0.0"
-    "@likec4/diagram": "npm:1.55.0"
-    "@likec4/language-services": "npm:1.55.0"
-    "@types/react": "npm:^18.3.32"
-    "@types/react-dom": "npm:^18.3.7"
-    backstage-plugin-markdown-docs: "workspace:*"
-    react: "npm:^18.0.0"
-    react-dom: "npm:^18.0.0"
-    typescript: "npm:^5.0.0"
-  languageName: unknown
-  linkType: soft
-
 "backstage-plugin-markdown-docs@workspace:*, backstage-plugin-markdown-docs@workspace:plugins/markdown-docs":
   version: 0.0.0-use.local
   resolution: "backstage-plugin-markdown-docs@workspace:plugins/markdown-docs"
@@ -14577,17 +14548,22 @@ __metadata:
     "@backstage/plugin-catalog-react": "npm:^4.0.0"
     "@d2lang/d2": "npm:^0.4.0"
     "@dbml/core": "npm:^13.1.1"
+    "@likec4/diagram": "npm:1.55.0"
+    "@likec4/language-services": "npm:1.55.0"
     "@markmap/parse": "npm:^1.1.2"
     "@markmap/view": "npm:^1.1.2"
     "@material-ui/core": "npm:^4.12.2"
     "@material-ui/icons": "npm:^4.9.1"
+    "@maxgraph/core": "npm:^0.25.3"
     "@mdx-js/mdx": "npm:^3.1.1"
     "@observablehq/plot": "npm:^0.6.19"
+    "@types/pako": "npm:^2.0.3"
     "@types/react": "npm:^18.3.32"
     "@types/react-dom": "npm:^18.3.7"
     "@viz-js/viz": "npm:^3.32.0"
     katex: "npm:^0.19.1"
     mermaid: "npm:^12.4.1"
+    pako: "npm:^2.1.0"
     plantuml-encoder: "npm:^1.4.0"
     react: "npm:^18.0.0"
     react-dom: "npm:^18.0.0"
@@ -14605,13 +14581,17 @@ __metadata:
   peerDependencies:
     "@d2lang/d2": ^0.4.0
     "@dbml/core": ^13.1.1
+    "@likec4/diagram": 1.55.0
+    "@likec4/language-services": 1.55.0
     "@markmap/parse": ^1.1.2
     "@markmap/view": ^1.1.2
+    "@maxgraph/core": ^0.25.3
     "@mdx-js/mdx": ^3.1.1
     "@observablehq/plot": ^0.6.19
     "@viz-js/viz": ^3.32.0
     katex: ^0.19.1
     mermaid: ^12.4.1
+    pako: ^2.1.0
     plantuml-encoder: ^1.4.0
     react: ^18.0.0
     react-dom: ^18.0.0
@@ -14623,9 +14603,15 @@ __metadata:
       optional: true
     "@dbml/core":
       optional: true
+    "@likec4/diagram":
+      optional: true
+    "@likec4/language-services":
+      optional: true
     "@markmap/parse":
       optional: true
     "@markmap/view":
+      optional: true
+    "@maxgraph/core":
       optional: true
     "@mdx-js/mdx":
       optional: true
@@ -14636,6 +14622,8 @@ __metadata:
     katex:
       optional: true
     mermaid:
+      optional: true
+    pako:
       optional: true
     plantuml-encoder:
       optional: true

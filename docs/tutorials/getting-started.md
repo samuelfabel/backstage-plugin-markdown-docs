@@ -43,11 +43,11 @@ The plugin reads the Markdown files from `plugin/example/docs`. The demo entity 
 
 The demo has five pages:
 
-- `README.md` has one block for each addon, such as Mermaid, additional diagrams, KaTeX, chemical formulas and matrices, theorem, proof, and algorithm blocks, PlantUML, D2, Graphviz, Vega-Lite, Observable Plot, Structurizr, draw.io, LikeC4, Markmap, DBML, admonitions, MDX, code blocks, and an included snippet.
+- `README.md` has one block for each addon, such as Mermaid, additional diagrams, KaTeX, chemical formulas and matrices, theorem, proof, and algorithm blocks, PlantUML, D2, Graphviz, Vega-Lite, Observable Plot, Structurizr, draw.io, LikeC4, Markmap, DBML, admonitions, MDX, code blocks, and an included snippet. The draw.io and LikeC4 blocks point at files in `plugin/example/docs/diagrams/`.
 - `additional-diagrams.md` has six Gantt, class, and sequence diagrams.
 - `snippets.md` includes source files as highlighted code and shows snippet errors.
 - `setup.md` has one Mermaid diagram.
-- `broken.md` has one invalid block for each addon, including an invalid additional diagram, draw.io, LikeC4, Structurizr, and Observable Plot.
+- `broken.md` has one invalid block for each addon, including an invalid additional diagram, draw.io, LikeC4, Structurizr, and Observable Plot. It also has draw.io and LikeC4 blocks that point at missing files.
 
 Do these checks:
 

@@ -22,8 +22,6 @@ const fix = process.argv.includes('--fix');
 const pairs = [
   ['../plugin/frontend', 'plugins/markdown-docs'],
   ['../plugin/backend', 'plugins/markdown-docs-backend'],
-  ['../plugin/addons/drawio', 'plugins/markdown-docs-drawio'],
-  ['../plugin/addons/likec4', 'plugins/markdown-docs-likec4'],
 ];
 
 // Not plugin source: install and build output.

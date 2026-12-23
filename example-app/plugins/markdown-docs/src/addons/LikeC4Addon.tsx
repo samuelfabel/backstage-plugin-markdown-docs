@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import {
-  useCodeBlocks,
-  type MarkdownDocsAddonComponentProps,
-} from 'backstage-plugin-markdown-docs';
+import type { MarkdownDocsAddonComponentProps } from '../alpha';
+import { useCodeBlocks } from './dom';
+import { loadLikeC4 } from './optionalModules';
 
 function withDefaultView(code: string): string {
   if (/\bviews\s*\{/.test(code)) return code;
@@ -29,10 +28,7 @@ export function LikeC4Addon({
     ['likec4'],
     'likec4',
     async (code, wrapper) => {
-      const [{ fromSource }, diagram] = await Promise.all([
-        import('@likec4/language-services/browser'),
-        import('@likec4/diagram'),
-      ]);
+      const { fromSource, diagram } = await loadLikeC4();
 
       const likec4 = await fromSource(withDefaultView(code));
       let model: Awaited<ReturnType<typeof likec4.layoutedModel>>;
@@ -40,7 +36,7 @@ export function LikeC4Addon({
         if (likec4.hasErrors()) {
           const messages = likec4
             .getErrors()
-            .map((error: any) => error.message)
+            .map(error => error.message)
             .filter(Boolean)
             .join('; ');
           throw new Error(messages || 'Invalid LikeC4 model');

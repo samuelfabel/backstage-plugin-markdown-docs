@@ -1,0 +1,19 @@
+specification {
+  element actor
+  element system
+  element component
+}
+
+model {
+  user = actor 'User'
+  docs = system 'Docs' {
+    plugin = component 'markdown-docs'
+  }
+  user -> plugin 'opens the Documentation tab'
+}
+
+views {
+  view index {
+    include *
+  }
+}

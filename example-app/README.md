@@ -18,10 +18,14 @@ its Markdown from `../plugin/example/docs` through the relative annotation in
 `examples/markdown-docs/catalog-info.yaml`. See `../plugin/example/README.md`
 for the proxy and clipboard notes.
 
-The demo registers the two addon packages in `packages/app/src/App.tsx`. They render the draw.io and LikeC4 blocks in the demo docs without a static draw.io viewer script. The addon renderer libraries for the built-in addons are optional peer dependencies of the plugin.
-This app lists every addon package in `packages/app/package.json`, because the
-demo uses every addon. An app that uses only some addons needs only their
-packages. See the [addons reference](../docs/reference/addons.md#install-addon-libraries).
+The draw.io and LikeC4 addons are built into the frontend plugin. They render the
+draw.io and LikeC4 blocks in the demo docs without a static draw.io viewer
+script. The addon renderer libraries, including `@maxgraph/core`, `pako`,
+`@likec4/language-services`, and `@likec4/diagram`, are optional peer
+dependencies of the plugin. This app lists every addon library in
+`packages/app/package.json`, because the demo uses every addon. An app that uses
+only some addons needs only their packages. See the
+[addons reference](../docs/reference/addons.md#install-addon-libraries).
 
 Full plugin documentation is in [`docs/`](../docs/README.md). Start with the
 [getting started tutorial](../docs/tutorials/getting-started.md) or the
@@ -38,10 +42,8 @@ pinned Yarn 4 too. The repository root is not a Yarn project: it uses npm and
 
 ### Plugin copies
 
-`plugins/markdown-docs`, `plugins/markdown-docs-backend`,
-`plugins/markdown-docs-drawio`, and `plugins/markdown-docs-likec4` are copies of
-`../plugin/frontend`, `../plugin/backend`, `../plugin/addons/drawio`, and
-`../plugin/addons/likec4`. A copy can go stale. `yarn start`,
+`plugins/markdown-docs` and `plugins/markdown-docs-backend` are copies of
+`../plugin/frontend` and `../plugin/backend`. A copy can go stale. `yarn start`,
 `yarn tsc`, `yarn build:all`, `yarn build:backend`, `yarn build-image`,
 `yarn test`, `yarn test:all`, `yarn test:e2e`, `yarn lint` and `yarn lint:all`
 first run `yarn check:plugins`. The check lists each difference and exits with code 1, so

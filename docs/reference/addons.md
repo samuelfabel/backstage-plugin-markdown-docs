@@ -2,7 +2,7 @@
 
 Addons are React components registered as extensions of the `markdown-docs` frontend plugin. The plugin loads each addon only when its block appears on the page.
 
-This page covers the addons that ship in `backstage-plugin-markdown-docs` and the optional addon packages for [draw.io](#drawio) and [LikeC4](#likec4). The separate packages keep their renderer libraries out of apps that do not use them.
+This page covers the addons that ship in `backstage-plugin-markdown-docs`, including [draw.io](#drawio) and [LikeC4](#likec4). Their renderer libraries are optional peer dependencies, so apps that do not use them do not install them.
 
 Addons render in two locations:
 
@@ -13,27 +13,29 @@ Addons render in two locations:
 
 The renderer libraries are optional peer dependencies of `backstage-plugin-markdown-docs`. Install only the packages for the addons your docs use. Add the packages to `packages/app/package.json` in `dependencies`, then run `yarn install`. You can also run `yarn workspace app add <packages>` from the app folder.
 
-| Addon       | Packages to install               |
-| ----------- | --------------------------------- |
-| Mermaid     | `mermaid`                         |
-| AdditionalDiagrams | `mermaid`                  |
-| KaTeX       | `katex`                           |
-| ChemistryMatrix | `katex`                       |
-| TheoremProofAlgorithm | `katex`                    |
-| PlantUML    | `plantuml-encoder`                |
-| D2          | `@d2lang/d2`                      |
-| Graphviz    | `@viz-js/viz`                     |
-| Vega        | `vega`, `vega-embed`, `vega-lite` |
-| Plot        | `@observablehq/plot`              |
-| Structurizr | None                              |
-| Admonitions | None                              |
-| Markmap     | `@markmap/parse`, `@markmap/view` |
-| DBML        | `@dbml/core`                      |
-| MDX         | `@mdx-js/mdx`                     |
-| CodeLanguages | None                            |
-| DiffTerminal | None                             |
-| CopyCode    | None                              |
-| TextSize    | None                              |
+| Addon                 | Packages to install                                   |
+| --------------------- | ----------------------------------------------------- |
+| Mermaid               | `mermaid`                                             |
+| AdditionalDiagrams    | `mermaid`                                             |
+| KaTeX                 | `katex`                                               |
+| ChemistryMatrix       | `katex`                                               |
+| TheoremProofAlgorithm | `katex`                                               |
+| PlantUML              | `plantuml-encoder`                                    |
+| D2                    | `@d2lang/d2`                                          |
+| Graphviz              | `@viz-js/viz`                                         |
+| Vega                  | `vega`, `vega-embed`, `vega-lite`                     |
+| Plot                  | `@observablehq/plot`                                  |
+| Structurizr           | None                                                  |
+| draw.io               | `@maxgraph/core`, `pako`                              |
+| LikeC4                | `@likec4/language-services`, `@likec4/diagram` 1.55.0 |
+| Admonitions           | None                                                  |
+| Markmap               | `@markmap/parse`, `@markmap/view`                     |
+| DBML                  | `@dbml/core`                                          |
+| MDX                   | `@mdx-js/mdx`                                         |
+| CodeLanguages         | None                                                  |
+| DiffTerminal          | None                                                  |
+| CopyCode              | None                                                  |
+| TextSize              | None                                                  |
 
 For example, to render Mermaid diagrams and math, run:
 
@@ -45,33 +47,33 @@ Install the packages before you build the app. If a package is missing, the app 
 
 The `example-app` in this repository uses every addon. It lists all the packages above in `packages/app/package.json`. Run `yarn verify:optional-addons` in `example-app` to test the missing-package path with `katex` removed from `node_modules`.
 
-draw.io and LikeC4 are not optional peer dependencies of the frontend plugin. They are separate addon packages that include their own renderer libraries. See [Separate addon packages](#separate-addon-packages).
+draw.io and LikeC4 use the same optional peer dependency pattern. Skipping their packages keeps the bundle and the browser load smaller.
 
 ## Supported blocks
 
-| Addon       | Location | Input                                                  | Output                                |
-| ----------- | -------- | ------------------------------------------------------ | ------------------------------------- |
-| Mermaid     | Content  | Fenced `mermaid`                                       | Diagram as SVG                        |
-| AdditionalDiagrams | Content | Fenced `gantt`, `gantt-chart`, `class-diagram`, `classdiagram`, `class`, `sequence-diagram`, `sequencediagram`, `sequence` | Gantt, class, and sequence diagrams as SVG |
-| KaTeX       | Content  | Fenced `math`, `katex`, `latex`, `tex`; inline `$...$` | Math formulas                         |
-| ChemistryMatrix | Content | Fenced `chem`, `chemistry`, `mhchem`, `matrix`, `matrices` | Chemical formulas and matrices with KaTeX |
-| TheoremProofAlgorithm | Content | Fenced `theorem`, `teorema`, `proof`, `prova`, `algorithm`, `algoritmo` | Theorem, proof, and algorithm blocks with KaTeX math |
-| PlantUML    | Content  | Fenced `plantuml`, `puml`                              | Diagram image from a PlantUML server  |
-| D2          | Content  | Fenced `d2`                                            | Diagram as SVG                        |
-| Graphviz    | Content  | Fenced `dot`, `graphviz`                               | Graph as SVG                          |
-| Vega        | Content  | Fenced `vega`, `vega-lite`                             | Chart rendered with `vega-embed`      |
-| Plot        | Content  | Fenced `plot`, `observable-plot`                       | Chart rendered with Observable Plot   |
-| Structurizr | Content  | Fenced `structurizr`                                   | Structurizr views as SVG              |
-| Admonitions | Content  | `!!! type "Title"` or `> [!TYPE]`                      | Colored callout box                   |
-| Markmap     | Content  | Fenced `markmap`                                       | Mind map as SVG                       |
-| DBML        | Content  | Fenced `dbml`                                          | Table cards and a list of relations   |
-| MDX         | Content  | Fenced `mdx`                                           | Compiled MDX content                  |
-| CodeLanguages | Content  | Fenced `r`, `julia`, `jl`, `matlab`; inline `#!r`    | Syntax highlighting with `hljs-*`     |
-| DiffTerminal | Content  | Fenced `diff`, `patch`, `terminal`, `shell`, `bash`, `sh`, `zsh`, `console`, `shellsession` | Diff additions/removals and terminal prompts/output |
-| CopyCode    | Content  | Any visible fenced code block                          | Copy button in the top-right corner   |
-| TextSize    | Settings | Toolbar button                                         | Cycles the documentation text size    |
-| draw.io     | Content  | Fenced `drawio` (separate package)                     | Diagram as SVG rendered with maxGraph |
-| LikeC4      | Content  | Fenced `likec4` (separate package)                     | LikeC4 view rendered in a shadow root |
+| Addon                 | Location | Input                                                                                                                      | Output                                               |
+| --------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Mermaid               | Content  | Fenced `mermaid`                                                                                                           | Diagram as SVG                                       |
+| AdditionalDiagrams    | Content  | Fenced `gantt`, `gantt-chart`, `class-diagram`, `classdiagram`, `class`, `sequence-diagram`, `sequencediagram`, `sequence` | Gantt, class, and sequence diagrams as SVG           |
+| KaTeX                 | Content  | Fenced `math`, `katex`, `latex`, `tex`; inline `$...$`                                                                     | Math formulas                                        |
+| ChemistryMatrix       | Content  | Fenced `chem`, `chemistry`, `mhchem`, `matrix`, `matrices`                                                                 | Chemical formulas and matrices with KaTeX            |
+| TheoremProofAlgorithm | Content  | Fenced `theorem`, `teorema`, `proof`, `prova`, `algorithm`, `algoritmo`                                                    | Theorem, proof, and algorithm blocks with KaTeX math |
+| PlantUML              | Content  | Fenced `plantuml`, `puml`                                                                                                  | Diagram image from a PlantUML server                 |
+| D2                    | Content  | Fenced `d2`                                                                                                                | Diagram as SVG                                       |
+| Graphviz              | Content  | Fenced `dot`, `graphviz`                                                                                                   | Graph as SVG                                         |
+| Vega                  | Content  | Fenced `vega`, `vega-lite`                                                                                                 | Chart rendered with `vega-embed`                     |
+| Plot                  | Content  | Fenced `plot`, `observable-plot`                                                                                           | Chart rendered with Observable Plot                  |
+| Structurizr           | Content  | Fenced `structurizr`                                                                                                       | Structurizr views as SVG                             |
+| Admonitions           | Content  | `!!! type "Title"` or `> [!TYPE]`                                                                                          | Colored callout box                                  |
+| Markmap               | Content  | Fenced `markmap`                                                                                                           | Mind map as SVG                                      |
+| DBML                  | Content  | Fenced `dbml`                                                                                                              | Table cards and a list of relations                  |
+| MDX                   | Content  | Fenced `mdx`                                                                                                               | Compiled MDX content                                 |
+| CodeLanguages         | Content  | Fenced `r`, `julia`, `jl`, `matlab`; inline `#!r`                                                                          | Syntax highlighting with `hljs-*`                    |
+| DiffTerminal          | Content  | Fenced `diff`, `patch`, `terminal`, `shell`, `bash`, `sh`, `zsh`, `console`, `shellsession`                                | Diff additions/removals and terminal prompts/output  |
+| CopyCode              | Content  | Any visible fenced code block                                                                                              | Copy button in the top-right corner                  |
+| TextSize              | Settings | Toolbar button                                                                                                             | Cycles the documentation text size                   |
+| draw.io               | Content  | Fenced `drawio`, or `drawio file="path"`                                                                                   | Diagram as SVG rendered with maxGraph                |
+| LikeC4                | Content  | Fenced `likec4`, or `likec4 file="path"`                                                                                   | LikeC4 view rendered in a shadow root                |
 
 ## Fenced block examples
 
@@ -389,20 +391,9 @@ $ ls -la
 
 For diff blocks, added lines have the `hljs-addition` class, removed lines have the `hljs-deletion` class, file and hunk headers have `hljs-meta`, and unchanged lines have `hljs-context`. For terminal blocks, prompt lines get `hljs-prompt` and the command keeps shell highlighting, while output lines get `hljs-output`. Use `terminal`, `shell`, `bash`, `sh`, `zsh`, `console`, or `shellsession` for terminal blocks. Shell scripts without prompts keep normal shell highlighting. The addon keeps the block title, line numbers, line wrap, and highlighted lines.
 
-## Separate addon packages
+## draw.io
 
-These addons ship as separate packages. Each package declares its renderer as a normal dependency, so the core plugin does not install the renderer for apps that do not use the addon. The [installation guide](../how-to/install-in-backstage-app.md#install-the-optional-addon-packages) shows how to copy the packages and register their frontend modules.
-
-| Addon   | Package                                 | Fence    | Renderer                                                 |
-| ------- | --------------------------------------- | -------- | -------------------------------------------------------- |
-| draw.io | `backstage-plugin-markdown-docs-drawio` | `drawio` | `@maxgraph/core` and `pako`                              |
-| LikeC4  | `backstage-plugin-markdown-docs-likec4` | `likec4` | `@likec4/language-services` and `@likec4/diagram` 1.55.0 |
-
-Both addons parse and render the block in the browser. They do not need an extra build step or a static script file in the app.
-
-### draw.io
-
-Write draw.io XML in a fenced `drawio` block. The block can contain an `<mxfile>` with one or more pages, or a plain `<mxGraphModel>`. Compressed `<diagram>` pages work too.
+Write draw.io XML in a fenced `drawio` block, or point the block at a draw.io file in the documentation source with `file="path"`. The block can contain an `<mxfile>` with one or more pages, or a plain `<mxGraphModel>`. Compressed `<diagram>` pages work too.
 
 ````markdown
 ```drawio
@@ -424,11 +415,16 @@ Write draw.io XML in a fenced `drawio` block. The block can contain an `<mxfile>
 ```
 ````
 
+````markdown
+```drawio file="diagrams/architecture.drawio"
+```
+````
+
 The addon renders the first page with `@maxgraph/core`. It does not load the draw.io `viewer.min.js` or `viewer-static.min.js` script, and the app does not need a static file from draw.io. Built-in shapes and common draw.io styles render as SVG. Custom stencils, draw.io plugins, and pages after the first page are not rendered. An invalid block or one with no cells restores the source code and logs `[markdown-docs] drawio could not render a block`.
 
-### LikeC4
+## LikeC4
 
-Write LikeC4 DSL in a fenced `likec4` block:
+Write LikeC4 DSL in a fenced `likec4` block, or point it at a LikeC4 file in the documentation source with `file="path"`:
 
 ````markdown
 ```likec4
@@ -451,6 +447,11 @@ views {
     include *
   }
 }
+```
+````
+
+````markdown
+```likec4 file="diagrams/architecture.likec4"
 ```
 ````
 
@@ -525,3 +526,4 @@ For fenced code blocks, use the exported `useCodeBlocks` helper. It finds the ma
 - [Add admonitions and MDX blocks](../how-to/use-admonitions-and-mdx.md)
 - [Create a custom addon](../how-to/create-a-custom-addon.md)
 - [Markdown support reference](markdown-support.md)
+````

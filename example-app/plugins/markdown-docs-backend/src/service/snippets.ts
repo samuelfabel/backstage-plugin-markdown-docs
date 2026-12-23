@@ -179,14 +179,38 @@ function fenceFor(content: string): string {
   return '`'.repeat(Math.max(3, longest + 1));
 }
 
-function errorBlock(requestedPath: string, message: string): string {
+function errorBlock(
+  requestedPath: string,
+  message: string,
+  label = 'Snippet not included',
+): string {
   return [
     '',
-    `<div class="markdown-docs-snippet-error"><strong>Snippet not included:</strong> <code>${escapeHtml(
+    `<div class="markdown-docs-snippet-error"><strong>${escapeHtml(
+      label,
+    )}:</strong> <code>${escapeHtml(
       requestedPath,
     )}</code> - ${escapeHtml(message)}</div>`,
     '',
   ].join('\n');
+}
+
+const DIAGRAM_FILE_LANGUAGES = new Set(['drawio', 'likec4']);
+
+type FenceFileOption = { info: string; path: string };
+
+/** Reads a `file="path"` option from a fenced block info string. */
+function parseFenceFileOption(info: string): FenceFileOption | null {
+  const match = /(?:^|\s)file=(?:"([^"]+)"|'([^']+)'|([^\s]+))/.exec(info);
+  if (!match) return null;
+  const filePath = (match[1] ?? match[2] ?? match[3] ?? '').trim();
+  if (!filePath) return null;
+  const rest = `${info.slice(0, match.index)} ${info.slice(
+    match.index + match[0].length,
+  )}`
+    .replace(/\s+/g, ' ')
+    .trim();
+  return { info: rest, path: filePath };
 }
 
 const DIRECTIVE = /^\s*--8<--\s+(["'])(.+?)\1\s*(?:\|(.*))?$/;
@@ -468,7 +492,8 @@ async function expandMarkdown(
   const out: string[] = [];
   let fence: { char: string; len: number } | null = null;
 
-  for (const line of lines) {
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
     if (fence) {
       out.push(line);
       if (new RegExp(`^\\s*${fence.char}{${fence.len},}\\s*$`).test(line)) {
@@ -477,9 +502,60 @@ async function expandMarkdown(
       continue;
     }
 
-    const open = /^\s*(`{3,}|~{3,})/.exec(line);
+    const open = /^(\s*)(`{3,}|~{3,})(.*)$/.exec(line);
     if (open) {
-      fence = { char: open[1][0], len: open[1].length };
+      const indent = open[1];
+      const marker = open[2];
+      const info = open[3].trim();
+      const language = info.split(/\s+/)[0].toLowerCase();
+      if (DIAGRAM_FILE_LANGUAGES.has(language)) {
+        const fileOption = parseFenceFileOption(info);
+        if (fileOption) {
+          const closer = new RegExp(`^\\s*${marker[0]}{${marker.length},}\\s*$`);
+          let end = -1;
+          for (let next = index + 1; next < lines.length; next += 1) {
+            if (closer.test(lines[next])) {
+              end = next;
+              break;
+            }
+          }
+          if (end === -1) {
+            out.push(
+              errorBlock(
+                fileOption.path,
+                'The fence has no closing line.',
+                'Diagram file not included',
+              ),
+            );
+            break;
+          }
+          const result = await read(fileOption.path, ctx.currentDocPath);
+          if ('error' in result) {
+            out.push(
+              errorBlock(
+                fileOption.path,
+                result.error,
+                'Diagram file not included',
+              ),
+            );
+          } else {
+            const content = result.content.replace(/\r\n?/g, '\n');
+            const body = content.endsWith('\n')
+              ? content.slice(0, -1)
+              : content;
+            const fenceMarker = fenceFor(content);
+            out.push(
+              `${indent}${fenceMarker}${fileOption.info}`,
+              body,
+              `${indent}${fenceMarker}`,
+            );
+          }
+          index = end;
+          continue;
+        }
+      }
+
+      fence = { char: marker[0], len: marker.length };
       out.push(line);
       continue;
     }
@@ -770,5 +846,5 @@ export function createTreeBinaryReader(files: TreeFile[]): BinaryReader {
 /** Reader used when the source is a single remote Markdown file. */
 export const unsupportedSnippetReader: SnippetReader = async () => ({
   error:
-    'Snippets are not available for a single remote Markdown file. Use a documentation folder or file tree.',
+    'Files from the documentation source are not available for a single remote Markdown file. Use a documentation folder or file tree.',
 });

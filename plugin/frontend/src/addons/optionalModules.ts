@@ -2,7 +2,9 @@ import {
   AddonPackageMissingError,
   type D2Constructor,
   type DbmlParser,
+  type DrawioApi,
   type KatexApi,
+  type LikeC4Api,
   type MarkmapApi,
   type MdxEvaluate,
   type MermaidApi,
@@ -185,5 +187,40 @@ export async function loadPlot(): Promise<PlotApi> {
     return module as unknown as PlotApi;
   } catch (error) {
     throw convertLoadError(error, 'Plot', ['@observablehq/plot']);
+  }
+}
+
+export async function loadDrawio(): Promise<DrawioApi> {
+  try {
+    // @ts-ignore @maxgraph/core is an optional peer dependency
+    const maxgraph = await import(/* webpackMode: "weak" */ '@maxgraph/core');
+    // @ts-ignore pako is an optional peer dependency
+    const pako = await import(/* webpackMode: "weak" */ 'pako');
+    return {
+      Graph: maxgraph.Graph as unknown as DrawioApi['Graph'],
+      ModelXmlSerializer: maxgraph.ModelXmlSerializer as unknown as DrawioApi['ModelXmlSerializer'],
+      inflateRaw: (pako as any).inflateRaw as DrawioApi['inflateRaw'],
+    };
+  } catch (error) {
+    throw convertLoadError(error, 'Drawio', ['@maxgraph/core', 'pako']);
+  }
+}
+
+export async function loadLikeC4(): Promise<LikeC4Api> {
+  try {
+    const languageServices = await import(
+      /* webpackMode: "weak" */ '@likec4/language-services/browser'
+    );
+    // @ts-ignore @likec4/diagram is an optional peer dependency
+    const diagram = await import(/* webpackMode: "weak" */ '@likec4/diagram');
+    return {
+      fromSource: languageServices.fromSource as LikeC4Api['fromSource'],
+      diagram: diagram as unknown as LikeC4Api['diagram'],
+    };
+  } catch (error) {
+    throw convertLoadError(error, 'LikeC4', [
+      '@likec4/language-services',
+      '@likec4/diagram',
+    ]);
   }
 }

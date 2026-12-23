@@ -70,6 +70,14 @@ model {
   user = actor 'User'
 ```
 
+## Missing diagram files
+
+```drawio file="diagrams/missing.drawio"
+```
+
+```likec4 file="diagrams/missing.likec4"
+```
+
 ## Markmap
 
 Markmap accepts almost any text. This block has no text, so the map would be

@@ -19,8 +19,6 @@ and renders them in the Backstage UI.
 
 - `frontend/` — Backstage frontend plugin (`pluginId: markdown-docs`).
 - `backend/` — Backstage backend plugin (`pluginId: markdown-docs`).
-- `addons/drawio/` — Optional draw.io addon package (`backstage-plugin-markdown-docs-drawio`).
-- `addons/likec4/` — Optional LikeC4 addon package (`backstage-plugin-markdown-docs-likec4`).
 
 ## Registration
 
@@ -98,6 +96,8 @@ Built-in addons:
 - `Vega` (Content) — renders fenced `vega`, `vega-lite` blocks. Needs `vega`, `vega-embed`, and `vega-lite`.
 - `Plot` (Content) — renders fenced `plot`, `observable-plot` blocks with Observable Plot. Needs `@observablehq/plot`.
 - `Structurizr` (Content) — renders fenced `structurizr` blocks as SVG diagrams. Needs no extra package.
+- `Drawio` (Content) — renders fenced `drawio` blocks in the browser with `@maxgraph/core`. It does not need a static draw.io viewer script. Accepts `file="path"` to read a file from the documentation source. Needs `@maxgraph/core` and `pako`.
+- `LikeC4` (Content) — parses, lays out, and renders fenced `likec4` blocks in the browser. It needs no LikeC4 CLI or build step. Accepts `file="path"` to read a file from the documentation source. Needs `@likec4/language-services` and `@likec4/diagram` 1.55.0.
 - `Admonitions` (Content) — renders `!!! type "Title"` and `> [!TYPE]` blocks. Needs no extra package.
 - `Markmap` (Content) — renders fenced `markmap` blocks as mind maps. Needs `@markmap/parse` and `@markmap/view`.
 - `DBML` (Content) — renders fenced `dbml` blocks as table cards and relations. Needs `@dbml/core`.
@@ -105,28 +105,7 @@ Built-in addons:
 - `CopyCode` (Content) — adds a copy button to code blocks. Needs no extra package.
 - `TextSize` (Settings) — adjusts the documentation font size. Needs no extra package.
 
-Two addons ship as separate packages so their renderers do not load for apps that do not use them:
-
-- `backstage-plugin-markdown-docs-drawio` — renders fenced `drawio` blocks in the browser with `@maxgraph/core`. It does not need a static draw.io viewer script.
-- `backstage-plugin-markdown-docs-likec4` — parses, lays out, and renders fenced `likec4` blocks in the browser. It needs no LikeC4 CLI or build step.
-
-Each package exports a frontend module that registers the addon. Add the modules to the `features` list of your app:
-
-```tsx
-import drawioAddonModule from 'backstage-plugin-markdown-docs-drawio';
-import likec4AddonModule from 'backstage-plugin-markdown-docs-likec4';
-
-export default createApp({
-  features: [
-    catalogPlugin,
-    markdownDocsPlugin,
-    drawioAddonModule,
-    likec4AddonModule,
-  ],
-});
-```
-
-See [Install the optional addon packages](../docs/how-to/install-in-backstage-app.md#install-the-optional-addon-packages) for the copy and dependency steps.
+draw.io and LikeC4 are built-in addons of the frontend plugin. Their renderer libraries are optional peer dependencies, so they only load when the docs use those blocks. Add `@maxgraph/core` and `pako` for draw.io, or `@likec4/language-services` and `@likec4/diagram` 1.55.0 for LikeC4, to `packages/app/package.json`.[README.md](../README.md) has the quick start.
 
 Footnotes (`[^1]` and `[^1]: text`) are part of GitHub Flavored Markdown and
 need no addon. Heading ids, table of contents, abbreviations, definition lists, underline,

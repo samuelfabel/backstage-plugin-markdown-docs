@@ -28,12 +28,10 @@ Open the app, select **Enter** to sign in as a guest, open the `markdown-docs-de
 
 `example-app` runs copies of the plugin packages:
 
-| Repository package     | App copy                                    |
-| ---------------------- | ------------------------------------------- |
-| `plugin/frontend`      | `example-app/plugins/markdown-docs`         |
-| `plugin/backend`       | `example-app/plugins/markdown-docs-backend` |
-| `plugin/addons/drawio` | `example-app/plugins/markdown-docs-drawio`  |
-| `plugin/addons/likec4` | `example-app/plugins/markdown-docs-likec4`  |
+| Repository package | App copy                                    |
+| ------------------ | ------------------------------------------- |
+| `plugin/frontend`  | `example-app/plugins/markdown-docs`         |
+| `plugin/backend`   | `example-app/plugins/markdown-docs-backend` |
 
 Edit the packages in `plugin/`, not the copies. Then copy them into the app:
 
@@ -78,7 +76,7 @@ CI=true yarn workspace app test optional-addons --runInBand
 
 ## Run the browser tests
 
-The browser tests use Playwright. They open the demo documentation page and check the draw.io and LikeC4 blocks, the source code shown for broken blocks, and the syntax highlighting of fenced and inline code.
+The browser tests use Playwright. They open the demo documentation page and check the draw.io and LikeC4 blocks (including blocks that point at files), the source code shown for broken blocks, and the syntax highlighting of fenced and inline code.
 
 `playwright.config.ts` uses the `chrome` channel by default. Install Chrome and its system packages once:
 

@@ -48,27 +48,29 @@ yarn install
 
 The addon renderers are optional peer dependencies of the frontend plugin. Install only the packages for the addons your docs use. Add them to `packages/app/package.json` in `dependencies`, then run `yarn install`. The `example-app` lists all of them because its demo uses every addon.
 
-| Addon       | Packages to install               |
-| ----------- | --------------------------------- |
-| Mermaid     | `mermaid`                         |
-| AdditionalDiagrams | `mermaid`                  |
-| KaTeX       | `katex`                           |
-| ChemistryMatrix | `katex`                       |
-| TheoremProofAlgorithm | `katex`                    |
-| PlantUML    | `plantuml-encoder`                |
-| D2          | `@d2lang/d2`                      |
-| Graphviz    | `@viz-js/viz`                     |
-| Vega        | `vega`, `vega-embed`, `vega-lite` |
-| Plot        | `@observablehq/plot`              |
-| Structurizr | None                              |
-| Admonitions | None                              |
-| Markmap     | `@markmap/parse`, `@markmap/view` |
-| DBML        | `@dbml/core`                      |
-| MDX         | `@mdx-js/mdx`                     |
-| CodeLanguages | None                            |
-| DiffTerminal | None                             |
-| CopyCode    | None                              |
-| TextSize    | None                              |
+| Addon                 | Packages to install                                   |
+| --------------------- | ----------------------------------------------------- |
+| Mermaid               | `mermaid`                                             |
+| AdditionalDiagrams    | `mermaid`                                             |
+| KaTeX                 | `katex`                                               |
+| ChemistryMatrix       | `katex`                                               |
+| TheoremProofAlgorithm | `katex`                                               |
+| PlantUML              | `plantuml-encoder`                                    |
+| D2                    | `@d2lang/d2`                                          |
+| Graphviz              | `@viz-js/viz`                                         |
+| Vega                  | `vega`, `vega-embed`, `vega-lite`                     |
+| Plot                  | `@observablehq/plot`                                  |
+| Structurizr           | None                                                  |
+| draw.io               | `@maxgraph/core`, `pako`                              |
+| LikeC4                | `@likec4/language-services`, `@likec4/diagram` 1.55.0 |
+| Admonitions           | None                                                  |
+| Markmap               | `@markmap/parse`, `@markmap/view`                     |
+| DBML                  | `@dbml/core`                                          |
+| MDX                   | `@mdx-js/mdx`                                         |
+| CodeLanguages         | None                                                  |
+| DiffTerminal          | None                                                  |
+| CopyCode              | None                                                  |
+| TextSize              | None                                                  |
 
 From the app folder, you can also install packages for the addons you want, for example:
 
@@ -78,49 +80,7 @@ yarn workspace app add mermaid katex
 
 If a package is missing, the app still builds. The block stays as source code and shows a notice with the install command. The browser console also logs a warning. See the [built-in addons reference](../reference/addons.md#install-addon-libraries) for the syntax of each block.
 
-## Install the optional addon packages
-
-Two addons ship in separate packages: draw.io and LikeC4. Each package includes its renderer libraries, so you do not install them in the app package. Copy only the addon packages that your docs need.
-
-From your app folder:
-
-```sh
-cp -r <repo>/plugin/addons/drawio plugins/markdown-docs-drawio
-cp -r <repo>/plugin/addons/likec4 plugins/markdown-docs-likec4
-rm -rf plugins/markdown-docs-drawio/node_modules plugins/markdown-docs-drawio/dist
-rm -rf plugins/markdown-docs-likec4/node_modules plugins/markdown-docs-likec4/dist
-```
-
-Add the packages to `packages/app/package.json` in `dependencies`:
-
-```json
-"backstage-plugin-markdown-docs-drawio": "workspace:*",
-"backstage-plugin-markdown-docs-likec4": "workspace:*"
-```
-
-Then run `yarn install`.
-
-Register each module in `packages/app/src/App.tsx`. The modules attach the addons to the `markdown-docs` plugin:
-
-<!-- prettier-ignore -->
-```tsx
-import markdownDocsPlugin from 'backstage-plugin-markdown-docs';
-import drawioAddonModule from 'backstage-plugin-markdown-docs-drawio';
-import likec4AddonModule from 'backstage-plugin-markdown-docs-likec4';
-
-export default createApp({
-  features: [
-    catalogPlugin,
-    markdownDocsPlugin,
-    drawioAddonModule,
-    likec4AddonModule,
-  ],
-});
-```
-
-Keep the features that your app already uses. Both modules register a `Content` addon: draw.io finds fenced `drawio` blocks and LikeC4 finds fenced `likec4` blocks. For the syntax, see [Separate addon packages](../reference/addons.md#separate-addon-packages).
-
-These packages use versions 1.55.0 of `@likec4/language-services` and `@likec4/diagram` because that release supports React 18.
+draw.io and LikeC4 are built-in addons of the frontend plugin. Install their libraries with the other addon packages: `@maxgraph/core` and `pako` for draw.io, and `@likec4/language-services` and `@likec4/diagram` for LikeC4. LikeC4 uses version 1.55.0 because that release supports React 18. For the syntax, see the [built-in addons reference](../reference/addons.md#drawio) and [LikeC4 section](../reference/addons.md#likec4).
 
 ## Register the backend plugin
 

@@ -51,7 +51,7 @@ Fenced code blocks use backticks or tildes (```js, ~~~python). The renderer keep
 - Known addon languages become rendered diagrams, math, or other output. The AdditionalDiagrams addon renders `gantt` and `gantt-chart` blocks, `class`, `class-diagram`, and `classdiagram` blocks, and `sequence`, `sequence-diagram`, and `sequencediagram` blocks with Mermaid.
 - `mathml` and `mml` blocks pass raw MathML through. `asciimath` and `am` blocks convert AsciiMath to MathML. `kroki-<type>` blocks embed a diagram image from Kroki. These need no addon.
 - Unknown languages stay as normal code blocks.
-- `structurizr` blocks render Structurizr DSL diagrams with the Structurizr addon. `plot` and `observable-plot` blocks render Observable Plot charts with the Plot addon.
+- `structurizr` blocks render Structurizr DSL diagrams with the Structurizr addon. `plot` and `observable-plot` blocks render Observable Plot charts with the Plot addon. `drawio` and `likec4` blocks render draw.io diagrams and LikeC4 views with the draw.io and LikeC4 addons. Both accept a `file="path"` option to read the diagram from a file in the documentation source.
 - The CopyCode addon adds a copy button to visible code blocks.
 
 ### Code highlighting
@@ -68,13 +68,13 @@ A language without highlighting rules stays as plain text. The CodeLanguages add
 
 Options use the `pymdownx.highlight` and `superfences` style in the fence info string:
 
-| Option          | Example                                         | Result                                           |
-| --------------- | ----------------------------------------------- | ------------------------------------------------ |
-| Title           | ` ```js title="app.js" `                        | Title bar above the code block                   |
-| Line numbers    | ` ```js linenos ` or `line_numbers`, `linenums` | Line number column                               |
-| Highlight lines | ` ```js hl_lines="1 3-4" `                      | Marked rows (class `hl`)                         |
-| Line wrap       | ` ```js linewrap `                              | Long lines wrap at the page width                |
-| CodeHilite      | ` ```js codehilite `                            | Adds the `codehilite` class to the `pre` element |
+| Option          | Example                                         | Result                                                 |
+| --------------- | ----------------------------------------------- | ------------------------------------------------------ |
+| Title           | ` ```js title="app.js" `                        | Title bar above the code block                         |
+| Line numbers    | ` ```js linenos ` or `line_numbers`, `linenums` | Line number column                                     |
+| Highlight lines | ` ```js hl_lines="1 3-4" `                      | Marked rows (class `hl`)                               |
+| Line wrap       | ` ```js linewrap `                              | Long lines wrap at the page width                      |
+| CodeHilite      | ` ```js codehilite `                            | Adds the `codehilite` class to the `pre` element       |
 | Fold            | ` ```js fold ` or ` ```js fold="5" `            | Shows the first 10 lines (or 5) with a Show all toggle |
 
 You can also add the options with an attribute list after the block. This matches the Python-Markdown `codehilite` and `attr_list` style:
@@ -136,11 +136,11 @@ A line with `--8<-- "path"` includes the content of a file from the documentatio
 
 Append a selection to the path:
 
-| Directive                      | Result                                  |
-| ------------------------------ | --------------------------------------- |
-| `--8<-- "file.ts"`             | The whole file.                         |
-| `--8<-- "file.ts:2:4"`         | Lines 2 through 4, inclusive.           |
-| `--8<-- "file.ts:setup"`       | The named section `setup`.              |
+| Directive                | Result                        |
+| ------------------------ | ----------------------------- |
+| `--8<-- "file.ts"`       | The whole file.               |
+| `--8<-- "file.ts:2:4"`   | Lines 2 through 4, inclusive. |
+| `--8<-- "file.ts:setup"` | The named section `setup`.    |
 
 For one line, use the same number for the start and end, for example `file.ts:3:3`. Line numbers start at 1 and count physical lines in the file. For a named section, put a start and end marker around the lines in the source file. A comment line works:
 
@@ -171,29 +171,43 @@ Limits and errors:
 
 The backend expands the directives in `GET /api/markdown-docs/content` before the Markdown renderer runs. The page uses the same highlighter, CopyCode addon, and code block styles as a normal fenced block.
 
+### Diagram files
+
+A `drawio` or `likec4` fenced block can point at a file in the documentation source with a `file` option. The backend reads the file and inserts its text as the block content before the addon runs:
+
+````markdown
+```drawio file="diagrams/architecture.drawio"
+```
+
+```likec4 file="/shared/architecture.likec4"
+```
+````
+
+The path rules are the same as snippets: a relative path resolves from the folder of the Markdown file, and a leading `/` resolves from the documentation source root. The 256 KB limit and the rejection of paths outside the source also apply. A missing or unsafe file shows an error box in place of the block and keeps the rest of the page.
+
 ### Transclude Markdown and filters
 
 Add `| markdown` after the path to insert the file as Markdown instead of a code block. The page renders the included Markdown, and snippet directives inside it run relative to the included file. Nesting stops at 8 levels. A file that includes itself shows an error box.
 
-````markdown
+```markdown
 --8<-- "guides/partial.md" | markdown
-````
+```
 
 Relative links, images, and raw HTML `href` and `src` values in the included file are converted to paths relative to the host document, so they keep working after insertion.
 
 Filters combine with `|`:
 
-| Filter      | Effect                                                                                                                                                                                                                     |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `markdown`  | Transclude the file as Markdown instead of a code block.                                                                                                                                                                   |
+| Filter      | Effect                                                                                                                                                                                                                                                                                              |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `markdown`  | Transclude the file as Markdown instead of a code block.                                                                                                                                                                                                                                            |
 | `b64`       | Embed relative images in the transcluded Markdown as `data:` URIs. Supports PNG, JPEG, GIF, WebP, and SVG images up to 256 KB. External URLs and `data:` URIs stay unchanged. A missing, unsafe, or too large image keeps its original reference and shows an error box after the included content. |
-| `striphtml` | Remove HTML comments and `on*` attributes from the transcluded Markdown.                                                                                                                                                   |
+| `striphtml` | Remove HTML comments and `on*` attributes from the transcluded Markdown.                                                                                                                                                                                                                            |
 
 `b64` and `striphtml` need the `markdown` filter. An unknown filter shows an error box. Without `markdown`, included text still stays as a code block.
 
-````markdown
+```markdown
 --8<-- "partial.md" | markdown | b64 | striphtml
-````
+```
 
 ## Math
 
@@ -205,19 +219,21 @@ MathML works without an addon. Raw `<math>` elements stay in the sanitized HTML,
 
 TeX math delimiters also convert to MathML without an addon. Inline math uses `\(...\)`, and display math uses `\[...\]` or `$$...$$`. The supported TeX subset includes groups, superscripts and subscripts, `\frac`, `\sqrt`, `\text`, `\mathrm`, `\mathbf`, `\mathit`, Greek letters, common operators, and spaces. Delimiters and blocks inside code spans or fenced code stay as code.
 
-```markdown
+````markdown
 Raw MathML: <math><msup><mi>x</mi><mn>2</mn></msup></math>
 
 ```mathml
 <math display="block"><mfrac><mn>1</mn><mn>2</mn></mfrac></math>
 ```
+````
 
 ```asciimath
 sqrt(x^2 + y^2)
 ```
 
 Inline TeX: \(a^2 + b^2 = c^2\)
-```
+
+````
 
 ## Kroki diagrams
 
@@ -228,8 +244,9 @@ A fenced block with `kroki-<type>` asks Kroki for a diagram image. For example, 
 digraph G {
   a -> b;
 }
-```
-```
+````
+
+````
 
 ## Slides with Marp
 
@@ -247,7 +264,7 @@ marp: true
 <!-- _class: lead -->
 
 # Slide two
-```
+````
 
 ## Admonitions and MDX
 
@@ -261,20 +278,26 @@ Block directives use `/// name | argument` and end with `///`. Indentation share
 
 `/// tab | Title` creates one content tab. Consecutive tab blocks group into one tab set, like the `=== "Title"` content tabs. Add options on the first lines of the block: `select: true` selects the tab by default, and `new: true` starts a new tab group.
 
-```markdown
+````markdown
 /// tab | Python
+
 ```python
 print("hi")
 ```
+````
+
 ///
 
 /// tab | JavaScript
 select: true
+
 ```js
-console.log("hi");
+console.log('hi');
 ```
+
 ///
-```
+
+````
 
 ### Captions
 
@@ -286,7 +309,7 @@ console.log("hi");
 /// caption
 Fruit **count**
 ///
-```
+````
 
 ### HTML blocks
 
@@ -302,54 +325,54 @@ Markdown **inside** a div.
 
 The plugin adds these Markdown and MkDocs style features in `MarkdownBody`. No extra package is needed.
 
-| Feature            | Syntax                                                                       | Result                               |
-| ------------------ | ---------------------------------------------------------------------------- | ------------------------------------ |
-| Frontmatter        | `---` YAML or `+++` TOML block at the top                                    | Hidden from the page                 |
-| Heading ids        | Any heading                                                                  | Stable `id` from the heading text    |
-| Table of contents  | `[TOC]`, `[[TOC]]`, or `[[_TOC_]]` on its own line                           | Nested list of links to the headings |
-| Abbreviations      | `*[HTML]: Hyper Text Markup Language`                                        | Uses become `<abbr title="...">`     |
-| Definition lists   | Term line, then `: definition`                                               | `<dl>`, `<dt>`, and `<dd>`           |
-| Underline          | `[text]{.underline}`                                                         | Underlined text                      |
-| Mark               | `==text==`                                                                   | `<mark>` highlight                   |
-| Insert             | `^^text^^`                                                                   | `<ins>` element                      |
-| Superscript        | `^2^`                                                                        | `<sup>` element                      |
-| Subscript          | `~2~`                                                                        | `<sub>` element                      |
-| Keyboard keys      | `++ctrl+alt+del++`                                                           | `<kbd>` elements                     |
-| Spoiler            | `\|\|text\|\|`                                                               | Text hidden until hover              |
-| Wiki links         | `[[Page]]` or `[[Page\|Label]]`                                              | Link to `Page` with the label        |
-| Inline attributes  | `[text]{.class #id}`                                                         | `<span>` with the attributes         |
-| Attribute lists    | `{: #id .class}` after a block, or at the end of a heading                   | Attributes on that block             |
-| Critic markup      | `{++add++}`, `{--drop--}`, `{==mark==}`, `{~~old~>new~~}`, `{>>note<<}`      | Inline change markup                 |
-| Emoji shortcodes   | `:smile:`, `:rocket:`, `:warning:`                                           | Unicode emoji                        |
-| Smart symbols      | `(tm)`, `(c)`, `(r)`, `+/-`, `-->`, `<--`, `<-->`, `=/=`, `c/o`, `1/2`, `1st` | Unicode symbols and superscript ordinals |
-| Progress bar       | `[=60% "Label"]`                                                             | `<progress>` element                 |
-| Fancy lists        | `1)`, `#.`, `a.`, `A)`, `i.`, and `iv.` ordered markers                      | Ordered list with `type` attribute  |
-| Details blocks     | `/// details \| Title` and `:::{details}` blocks                             | `<details>` and `<summary>`          |
-| Callout directives | `:::{note}`, `:::{warning}`, `{.callout-tip}`, and `/// admonition \| Title` | Same boxes as the Admonitions addon  |
-| Content tabs       | `=== "Title"` with the content indented by 4 spaces                         | Tabs that group code blocks or content |
-| Tab blocks         | `/// tab | Title` blocks                                                     | Same tabs as content tabs           |
-| Captions           | `/// caption` after a block                                                  | `<figure>` with `<figcaption>`       |
-| HTML blocks        | `/// html | div .class #id [ attr = value ]`                                 | Wraps Markdown in that element       |
-| Cards              | `/// card | Title` blocks, grouped into a grid                               | Card panels with a title and Markdown body |
-| Badges             | `[!badge Text]` or `[!badge Text]{.success}`                                 | Inline badge with a variant           |
-| Buttons            | `[Label](url){.md-button}` or `[!button Label](url)`                         | Styled link button                    |
-| Clickable tasks    | `- [ ]` and `- [x]` task lists                                               | Enabled checkboxes that toggle        |
-| Citations          | `[@key]`, `[@a; @b]`, and `[@key, p. 42]`                                    | Superscript links to the bibliography |
-| Bibliography       | `/// bibliography \| References` with `[@key]: text` lines                  | Numbered reference list               |
-| Cross references   | `[#id]` or `[#id\|Label]` after a heading with that id                      | Link to the heading                   |
-| Endnotes           | `/// endnotes \| Endnotes` marker with `[^1]` footnotes                     | Moves the footnote list to the marker |
-| Ruby               | `[漢字]{ruby=かんじ}`                                                         | `<ruby>` with `<rt>` reading           |
-| Text direction     | Auto per block; `[text]{dir=rtl}` and `{: dir=rtl }`                       | `dir="auto"` and explicit `dir`       |
-| MathML             | `<math>` or a `mathml` / `mml` fenced block                                   | Native MathML kept by the sanitizer   |
-| AsciiMath          | `asciimath` or `am` fenced block                                              | MathML output                         |
-| TeX math delimiters | `\(...\)`, `\[...\]`, and `$$...$$`                                        | MathML output without an addon        |
-| Kroki diagrams     | `kroki-<type>` fenced block                                                   | Diagram image from `https://kroki.io` |
-| Marp slides        | `marp: true` frontmatter and `---` slide separators                           | Stacked `section` slides              |
-| Magic links        | `user/repo#12`, `user/repo!7`, `user/repo@hash`, `@user`, `@provider:user`   | Provider links with `magiclink-*` classes |
-| Escape all         | `\W`, `\ `, `\*not italic\*`, and `\` at line end                            | Literal characters, non-breaking space, and line break |
-| Better emphasis    | CommonMark rules such as `foo_bar_baz` and `***both***`                      | Emphasis and strong text             |
-| Markdown in HTML   | `markdown="1"`, `markdown="block"`, and `markdown="span"` attributes       | Markdown parsed inside HTML elements |
-| Line breaks        | Newline inside a paragraph, list item, or cell                              | `<br>` element                       |
+| Feature             | Syntax                                                                        | Result                                                 |
+| ------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------ |
+| Frontmatter         | `---` YAML or `+++` TOML block at the top                                     | Hidden from the page                                   |
+| Heading ids         | Any heading                                                                   | Stable `id` from the heading text                      |
+| Table of contents   | `[TOC]`, `[[TOC]]`, or `[[_TOC_]]` on its own line                            | Nested list of links to the headings                   |
+| Abbreviations       | `*[HTML]: Hyper Text Markup Language`                                         | Uses become `<abbr title="...">`                       |
+| Definition lists    | Term line, then `: definition`                                                | `<dl>`, `<dt>`, and `<dd>`                             |
+| Underline           | `[text]{.underline}`                                                          | Underlined text                                        |
+| Mark                | `==text==`                                                                    | `<mark>` highlight                                     |
+| Insert              | `^^text^^`                                                                    | `<ins>` element                                        |
+| Superscript         | `^2^`                                                                         | `<sup>` element                                        |
+| Subscript           | `~2~`                                                                         | `<sub>` element                                        |
+| Keyboard keys       | `++ctrl+alt+del++`                                                            | `<kbd>` elements                                       |
+| Spoiler             | `\|\|text\|\|`                                                                | Text hidden until hover                                |
+| Wiki links          | `[[Page]]` or `[[Page\|Label]]`                                               | Link to `Page` with the label                          |
+| Inline attributes   | `[text]{.class #id}`                                                          | `<span>` with the attributes                           |
+| Attribute lists     | `{: #id .class}` after a block, or at the end of a heading                    | Attributes on that block                               |
+| Critic markup       | `{++add++}`, `{--drop--}`, `{==mark==}`, `{~~old~>new~~}`, `{>>note<<}`       | Inline change markup                                   |
+| Emoji shortcodes    | `:smile:`, `:rocket:`, `:warning:`                                            | Unicode emoji                                          |
+| Smart symbols       | `(tm)`, `(c)`, `(r)`, `+/-`, `-->`, `<--`, `<-->`, `=/=`, `c/o`, `1/2`, `1st` | Unicode symbols and superscript ordinals               |
+| Progress bar        | `[=60% "Label"]`                                                              | `<progress>` element                                   |
+| Fancy lists         | `1)`, `#.`, `a.`, `A)`, `i.`, and `iv.` ordered markers                       | Ordered list with `type` attribute                     |
+| Details blocks      | `/// details \| Title` and `:::{details}` blocks                              | `<details>` and `<summary>`                            |
+| Callout directives  | `:::{note}`, `:::{warning}`, `{.callout-tip}`, and `/// admonition \| Title`  | Same boxes as the Admonitions addon                    |
+| Content tabs        | `=== "Title"` with the content indented by 4 spaces                           | Tabs that group code blocks or content                 |
+| Tab blocks          | `/// tab                                                                      | Title` blocks                                          | Same tabs as content tabs                  |
+| Captions            | `/// caption` after a block                                                   | `<figure>` with `<figcaption>`                         |
+| HTML blocks         | `/// html                                                                     | div .class #id [ attr = value ]`                       | Wraps Markdown in that element             |
+| Cards               | `/// card                                                                     | Title` blocks, grouped into a grid                     | Card panels with a title and Markdown body |
+| Badges              | `[!badge Text]` or `[!badge Text]{.success}`                                  | Inline badge with a variant                            |
+| Buttons             | `[Label](url){.md-button}` or `[!button Label](url)`                          | Styled link button                                     |
+| Clickable tasks     | `- [ ]` and `- [x]` task lists                                                | Enabled checkboxes that toggle                         |
+| Citations           | `[@key]`, `[@a; @b]`, and `[@key, p. 42]`                                     | Superscript links to the bibliography                  |
+| Bibliography        | `/// bibliography \| References` with `[@key]: text` lines                    | Numbered reference list                                |
+| Cross references    | `[#id]` or `[#id\|Label]` after a heading with that id                        | Link to the heading                                    |
+| Endnotes            | `/// endnotes \| Endnotes` marker with `[^1]` footnotes                       | Moves the footnote list to the marker                  |
+| Ruby                | `[漢字]{ruby=かんじ}`                                                         | `<ruby>` with `<rt>` reading                           |
+| Text direction      | Auto per block; `[text]{dir=rtl}` and `{: dir=rtl }`                          | `dir="auto"` and explicit `dir`                        |
+| MathML              | `<math>` or a `mathml` / `mml` fenced block                                   | Native MathML kept by the sanitizer                    |
+| AsciiMath           | `asciimath` or `am` fenced block                                              | MathML output                                          |
+| TeX math delimiters | `\(...\)`, `\[...\]`, and `$$...$$`                                           | MathML output without an addon                         |
+| Kroki diagrams      | `kroki-<type>` fenced block                                                   | Diagram image from `https://kroki.io`                  |
+| Marp slides         | `marp: true` frontmatter and `---` slide separators                           | Stacked `section` slides                               |
+| Magic links         | `user/repo#12`, `user/repo!7`, `user/repo@hash`, `@user`, `@provider:user`    | Provider links with `magiclink-*` classes              |
+| Escape all          | `\W`, `\ `, `\*not italic\*`, and `\` at line end                             | Literal characters, non-breaking space, and line break |
+| Better emphasis     | CommonMark rules such as `foo_bar_baz` and `***both***`                       | Emphasis and strong text                               |
+| Markdown in HTML    | `markdown="1"`, `markdown="block"`, and `markdown="span"` attributes          | Markdown parsed inside HTML elements                   |
+| Line breaks         | Newline inside a paragraph, list item, or cell                                | `<br>` element                                         |
 
 Inline syntax does not run inside code spans, fenced code blocks, HTML tags, link targets, or `$...$` math. The attribute list accepts `class`, `id`, `title`, `target`, `rel`, `dir`, `lang`, and `data-*` keys. Other keys, including `style`, are removed by the sanitizer.
 
@@ -359,17 +382,17 @@ Consecutive `=== "Title"` sections form one tab group. Each section starts with 
 
 ````markdown
 === "Python"
-    ```python
+`python
     def greet():
         return "hi"
-    ```
+    `
 
 === "JavaScript"
-    ```js
+`js
     function greet() {
       return "hi";
     }
-    ```
+    `
 ````
 
 Use `===+ "Title"` to select a tab by default. The first tab is selected when no tab has `+`. Use `===! "Title"` to start a new group when two groups would otherwise touch. Headers inside a fenced code block stay as code. One tab renders one panel at a time, and the tabs work with the keyboard.
@@ -417,8 +440,8 @@ Add a bibliography block with one definition per line. The title is optional. De
 
 ```markdown
 /// bibliography | References
-[@doe2020]: Doe, J. *Markdown Notes*. 2020.
-[@smith2021]: Smith, A. *Docs Guide*. 2021.
+[@doe2020]: Doe, J. _Markdown Notes_. 2020.
+[@smith2021]: Smith, A. _Docs Guide_. 2021.
 ///
 ```
 
@@ -476,9 +499,7 @@ Better emphasis uses the CommonMark emphasis rules. Intraword underscores such a
 `md_in_html` parses Markdown inside HTML elements. `markdown="1"` or `markdown="block"` parses block content on block elements, and `markdown="span"` parses inline content. The `markdown` attribute is removed from the output. `pre`, `script`, `style`, `textarea`, `option`, `canvas`, and `math` are ignored.
 
 ```html
-<div markdown="1">
-This is **Markdown** inside HTML.
-</div>
+<div markdown="1">This is **Markdown** inside HTML.</div>
 
 <p markdown="1">Inline *Markdown* in HTML.</p>
 

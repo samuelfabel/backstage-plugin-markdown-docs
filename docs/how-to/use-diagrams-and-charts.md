@@ -6,18 +6,20 @@ The plugin renders several diagram and chart blocks directly in the Documentatio
 
 The addon libraries are optional peer dependencies. Install only the packages for the blocks your docs use. Add the packages to `packages/app/package.json` in `dependencies`, then run `yarn install`. You can also run `yarn workspace app add <packages>` from the app folder.
 
-| Block              | Packages to install               |
-| ------------------ | --------------------------------- |
-| Mermaid            | `mermaid`                         |
-| Additional diagrams | `mermaid`                        |
-| PlantUML           | `plantuml-encoder`                |
-| D2                 | `@d2lang/d2`                      |
-| Graphviz           | `@viz-js/viz`                     |
-| Vega and Vega-Lite | `vega`, `vega-embed`, `vega-lite` |
-| Observable Plot    | `@observablehq/plot`               |
-| Structurizr        | None                              |
-| Markmap            | `@markmap/parse`, `@markmap/view` |
-| DBML               | `@dbml/core`                      |
+| Block               | Packages to install                                   |
+| ------------------- | ----------------------------------------------------- |
+| Mermaid             | `mermaid`                                             |
+| Additional diagrams | `mermaid`                                             |
+| PlantUML            | `plantuml-encoder`                                    |
+| D2                  | `@d2lang/d2`                                          |
+| Graphviz            | `@viz-js/viz`                                         |
+| Vega and Vega-Lite  | `vega`, `vega-embed`, `vega-lite`                     |
+| Observable Plot     | `@observablehq/plot`                                  |
+| Structurizr         | None                                                  |
+| draw.io             | `@maxgraph/core`, `pako`                              |
+| LikeC4              | `@likec4/language-services`, `@likec4/diagram` 1.55.0 |
+| Markmap             | `@markmap/parse`, `@markmap/view`                     |
+| DBML                | `@dbml/core`                                          |
 
 For example, to use Mermaid and D2:
 
@@ -26,12 +28,6 @@ yarn workspace app add mermaid @d2lang/d2
 ```
 
 If a library is missing, the app still builds. The block keeps its source code visible and shows a notice with the install command. The browser console also logs `[markdown-docs] <name> could not render a block`.
-
-## Separate addon packages
-
-draw.io and LikeC4 ship in their own addon packages, `backstage-plugin-markdown-docs-drawio` and `backstage-plugin-markdown-docs-likec4`. Each package includes its renderer as a dependency. You do not install a renderer library in the app package for these addons.
-
-To use them, copy the addon folders into your app and add their frontend modules to `App.tsx`. Follow [Install the optional addon packages](install-in-backstage-app.md#install-the-optional-addon-packages). The `example-app` in this repository already has both addons registered.
 
 ## Mermaid
 
@@ -235,7 +231,7 @@ DBML renders one card per table with field names, types, and a `(PK)` marker. It
 
 ## draw.io
 
-Use the `drawio` fence. Put draw.io XML in the block. The addon accepts an `<mxfile>` with one page, or a plain `<mxGraphModel>`. Compressed pages work too.
+Use the `drawio` fence. Put draw.io XML in the block, or use `file="path"` to point at a draw.io file in the documentation source. The addon accepts an `<mxfile>` with one page, or a plain `<mxGraphModel>`. Compressed pages work too.
 
 ````markdown
 ```drawio
@@ -257,11 +253,20 @@ Use the `drawio` fence. Put draw.io XML in the block. The addon accepts an `<mxf
 ```
 ````
 
+To render a file from the documentation repository, leave the block empty and add the `file` option:
+
+````markdown
+```drawio file="diagrams/architecture.drawio"
+```
+````
+
+The path works like a snippet path: a relative path resolves from the Markdown file folder, and a leading `/` resolves from the documentation source root. The backend reads the file and puts its text in the block before the addon runs. A missing file, a path that leaves the source, a binary file, or a file above 256 KB shows an error box.
+
 The addon renders the diagram with `@maxgraph/core`. It does not need the draw.io static viewer file (`viewer.min.js` or `viewer-static.min.js`). The first page of a multi-page file is shown. Built-in shapes and common styles render; custom stencils and draw.io plugins do not. If the XML is invalid, the source code shows again.
 
 ## LikeC4
 
-Use the `likec4` fence. The block contains LikeC4 DSL with `specification`, `model`, and optionally `views`:
+Use the `likec4` fence. The block contains LikeC4 DSL with `specification`, `model`, and optionally `views`, or it points at a file in the documentation source:
 
 ````markdown
 ```likec4
@@ -286,6 +291,13 @@ views {
 }
 ```
 ````
+
+````markdown
+```likec4 file="diagrams/architecture.likec4"
+```
+````
+
+The `file` option uses the same path rules as draw.io: relative to the Markdown file, or from the source root with a leading `/`. A missing or unsafe file shows an error box.
 
 If the block has no `views` block, the addon adds an `index` view with `include *`. It renders `index` when it exists, otherwise the first view. One block shows one view. Put each extra view in its own block.
 

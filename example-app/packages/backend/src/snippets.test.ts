@@ -336,6 +336,68 @@ describe('snippet includes', () => {
     expect(result).toContain('Path leaves the documentation source.');
   });
 
+  it('expands drawio and likec4 blocks that point to a file', async () => {
+    await write('guides/diagrams/arch.drawio', '<mxGraphModel />\n');
+    await write('shared/model.likec4', 'model {\n  docs = system \'Docs\'\n}\n');
+
+    const result = await expand(
+      [
+        '```drawio file="diagrams/arch.drawio"',
+        'ignored body',
+        '```',
+        '',
+        "```likec4 file='/shared/model.likec4' title=\"Model\"",
+        'ignored body',
+        '```',
+      ].join('\n'),
+      'guides/guide.md',
+    );
+
+    expect(result).toContain('```drawio\n<mxGraphModel />\n```');
+    expect(result).toContain(
+      "```likec4 title=\"Model\"\nmodel {\n  docs = system 'Docs'\n}\n```",
+    );
+    expect(result).not.toContain('ignored body');
+  });
+
+  it('keeps inline drawio and likec4 blocks unchanged', async () => {
+    const markdown = [
+      '```drawio',
+      '<mxGraphModel />',
+      '```',
+      '',
+      '```likec4',
+      'model {}',
+      '```',
+    ].join('\n');
+
+    expect(await expand(markdown)).toBe(markdown);
+  });
+
+  it('shows errors for missing or unsafe diagram files', async () => {
+    await write('../outside.drawio', '<mxGraphModel />\n');
+
+    const result = await expand(
+      [
+        '```drawio file="missing.drawio"',
+        '```',
+        '',
+        '```likec4 file="../outside.likec4"',
+        '```',
+        '',
+        '```likec4 file="missing.likec4"',
+        '```',
+      ].join('\n'),
+    );
+
+    expect(result).toContain('Diagram file not included');
+    expect(result).toContain('missing.drawio');
+    expect(result).toContain('File not found.');
+    expect(result).toContain('Path leaves the documentation source.');
+    expect(result).toContain('missing.likec4');
+    expect(result).not.toContain('<mxGraphModel />');
+  });
+
   it('transcludes and embeds images from a remote file tree', async () => {
     const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]);
     const files = [
