@@ -16,11 +16,11 @@ test('renders MathML, AsciiMath, TeX math, and Kroki diagrams without an addon',
 
   const asciimath = page.locator('.markdown-docs-asciimath');
   await expect(asciimath).toHaveCount(1);
-  await expect(asciimath.locator('math msqrt msup')).toHaveCount(1);
+  await expect(asciimath.locator('math msqrt msup')).toHaveCount(2);
 
   const texInline = page.locator('.markdown-docs-math-inline');
   await expect(texInline).toHaveCount(1);
-  await expect(texInline.locator('math msup')).toHaveCount(2);
+  await expect(texInline.locator('math msup')).toHaveCount(3);
 
   const texDisplay = page.locator('.markdown-docs-math-display');
   await expect(texDisplay).toHaveCount(1);
