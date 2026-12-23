@@ -22,7 +22,8 @@ test('restores an invalid mathjax block and warns', async ({ page }) => {
     if (message.type() === 'warning') warnings.push(message.text());
   });
 
-  await openDemoDocs(page, 'broken.md');
+  await openDemoDocs(page);
+  await page.getByRole('button', { name: 'broken.md', exact: true }).click();
 
   await expect
     .poll(() =>
