@@ -14570,6 +14570,7 @@ __metadata:
     "@types/react-dom": "npm:^18.3.7"
     "@viz-js/viz": "npm:^3.32.0"
     katex: "npm:^0.19.1"
+    mathjax-full: "npm:^3.2.2"
     mermaid: "npm:^12.4.1"
     pako: "npm:^2.1.0"
     plantuml-encoder: "npm:^1.4.0"
@@ -14598,6 +14599,7 @@ __metadata:
     "@observablehq/plot": ^0.6.19
     "@viz-js/viz": ^3.32.0
     katex: ^0.19.1
+    mathjax-full: ^3.2.2
     mermaid: ^12.4.1
     pako: ^2.1.0
     plantuml-encoder: ^1.4.0
@@ -14628,6 +14630,8 @@ __metadata:
     "@viz-js/viz":
       optional: true
     katex:
+      optional: true
+    mathjax-full:
       optional: true
     mermaid:
       optional: true
