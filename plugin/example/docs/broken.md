@@ -86,3 +86,19 @@ empty; the addon counts that as a failure.
 
 <MyComponent>
 ```
+
+## Structurizr
+
+```structurizr
+workspace {
+  model {
+    user = person
+  }
+}
+```
+
+## Observable Plot
+
+```plot
+{ "marks": [
+```

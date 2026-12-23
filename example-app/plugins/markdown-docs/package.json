@@ -31,6 +31,7 @@
     "@markmap/parse": "^1.1.2",
     "@markmap/view": "^1.1.2",
     "@mdx-js/mdx": "^3.1.1",
+    "@observablehq/plot": "^0.6.19",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
     "@viz-js/viz": "^3.32.0",
@@ -48,6 +49,7 @@
     "@markmap/parse": "^1.1.2",
     "@markmap/view": "^1.1.2",
     "@mdx-js/mdx": "^3.1.1",
+    "@observablehq/plot": "^0.6.19",
     "@viz-js/viz": "^3.32.0",
     "katex": "^0.19.1",
     "mermaid": "^12.4.1",
@@ -72,6 +74,9 @@
       "optional": true
     },
     "@mdx-js/mdx": {
+      "optional": true
+    },
+    "@observablehq/plot": {
       "optional": true
     },
     "@viz-js/viz": {

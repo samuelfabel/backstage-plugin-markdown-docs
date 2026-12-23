@@ -96,6 +96,8 @@ Built-in addons:
 - `D2` (Content) — renders fenced `d2` blocks. Needs `@d2lang/d2`.
 - `Graphviz` (Content) — renders fenced `dot`, `graphviz` blocks. Needs `@viz-js/viz`.
 - `Vega` (Content) — renders fenced `vega`, `vega-lite` blocks. Needs `vega`, `vega-embed`, and `vega-lite`.
+- `Plot` (Content) — renders fenced `plot`, `observable-plot` blocks with Observable Plot. Needs `@observablehq/plot`.
+- `Structurizr` (Content) — renders fenced `structurizr` blocks as SVG diagrams. Needs no extra package.
 - `Admonitions` (Content) — renders `!!! type "Title"` and `> [!TYPE]` blocks. Needs no extra package.
 - `Markmap` (Content) — renders fenced `markmap` blocks as mind maps. Needs `@markmap/parse` and `@markmap/view`.
 - `DBML` (Content) — renders fenced `dbml` blocks as table cards and relations. Needs `@dbml/core`.
@@ -153,8 +155,9 @@ traversal, missing files, binary files, and files above 256 KB show an error
 box. Add `| markdown` to transclude Markdown instead of a code block, with
 optional `| b64` to embed local images as data URIs and `| striphtml` to remove
 HTML comments and event attributes. See the
-[Markdown support reference](../docs/reference/markdown-support.md). Structurizr DSL has no browser renderer, so it needs the
-Structurizr CLI or server; this plugin shows those blocks as normal code.
+[Markdown support reference](../docs/reference/markdown-support.md). Structurizr
+DSL blocks and Observable Plot charts render with the Structurizr and Plot
+addons.
 
 ### How rendering works
 

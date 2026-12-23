@@ -393,6 +393,55 @@ digraph G {
 }
 ```
 
+## Structurizr
+
+```structurizr
+workspace {
+  model {
+    user = person "User" "Reads documentation"
+    docs = softwareSystem "markdown-docs" "Markdown viewer" {
+      plugin = container "Frontend plugin" "Renders Markdown"
+      backend = container "Backend plugin" "Loads files"
+    }
+    user -> plugin "opens Documentation tab"
+    plugin -> backend "requests content" "HTTPS"
+  }
+  views {
+    systemContext docs context "System context" {
+      include *
+      autoLayout
+    }
+    container docs containers "Container view" {
+      include *
+      autoLayout
+    }
+  }
+}
+```
+
+## Observable Plot
+
+```plot
+{
+  "title": "Docs by team",
+  "width": 420,
+  "height": 240,
+  "x": { "label": "Team" },
+  "y": { "label": "Docs", "grid": true },
+  "data": {
+    "teams": [
+      { "team": "Alpha", "docs": 4 },
+      { "team": "Beta", "docs": 7 },
+      { "team": "Gamma", "docs": 5 }
+    ]
+  },
+  "marks": [
+    { "mark": "barY", "data": "teams", "x": "team", "y": "docs", "fill": "team" },
+    { "mark": "ruleY", "data": [0] }
+  ]
+}
+```
+
 ## Footnotes
 
 GitHub style footnotes need no addon.[^1]

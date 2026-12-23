@@ -59,6 +59,8 @@ The addon renderers are optional peer dependencies of the frontend plugin. Insta
 | D2          | `@d2lang/d2`                      |
 | Graphviz    | `@viz-js/viz`                     |
 | Vega        | `vega`, `vega-embed`, `vega-lite` |
+| Plot        | `@observablehq/plot`              |
+| Structurizr | None                              |
 | Admonitions | None                              |
 | Markmap     | `@markmap/parse`, `@markmap/view` |
 | DBML        | `@dbml/core`                      |

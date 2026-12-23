@@ -7,6 +7,7 @@ import {
   type MdxEvaluate,
   type MermaidApi,
   type PlantUmlEncoder,
+  type PlotApi,
   type VegaEmbed,
   type VizApi,
 } from './optional';
@@ -174,5 +175,15 @@ export async function loadMdxEvaluate(): Promise<MdxEvaluate> {
     return mdx.evaluateSync as MdxEvaluate;
   } catch (error) {
     throw convertLoadError(error, 'MDX', ['@mdx-js/mdx']);
+  }
+}
+
+export async function loadPlot(): Promise<PlotApi> {
+  try {
+    // @ts-ignore @observablehq/plot is an optional peer dependency
+    const module = await import(/* webpackMode: "weak" */ '@observablehq/plot');
+    return module as unknown as PlotApi;
+  } catch (error) {
+    throw convertLoadError(error, 'Plot', ['@observablehq/plot']);
   }
 }

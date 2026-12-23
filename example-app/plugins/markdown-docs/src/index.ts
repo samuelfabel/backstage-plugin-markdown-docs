@@ -19,5 +19,7 @@ export { DiffTerminalAddon } from './addons/DiffTerminalAddon';
 export { ChemistryMatrixAddon } from './addons/ChemistryMatrixAddon';
 export { TheoremProofAlgorithmAddon } from './addons/TheoremProofAlgorithmAddon';
 export { AdditionalDiagramsAddon } from './addons/AdditionalDiagramsAddon';
+export { StructurizrAddon } from './addons/StructurizrAddon';
+export { PlotAddon } from './addons/PlotAddon';
 export { useCodeBlocks } from './addons/dom';
 export { MarkdownBody } from './components/MarkdownBody';

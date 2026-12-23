@@ -73,3 +73,8 @@ export type MdxEvaluate = (
   code: string,
   options?: Record<string, unknown>,
 ) => { default: ComponentType };
+
+export type PlotApi = {
+  plot(options: Record<string, unknown>): Element | null;
+  [name: string]: unknown;
+};

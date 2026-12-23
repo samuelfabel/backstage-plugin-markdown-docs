@@ -21,6 +21,8 @@ import { DiffTerminalAddon } from './addons/DiffTerminalAddon';
 import { ChemistryMatrixAddon } from './addons/ChemistryMatrixAddon';
 import { TheoremProofAlgorithmAddon } from './addons/TheoremProofAlgorithmAddon';
 import { AdditionalDiagramsAddon } from './addons/AdditionalDiagramsAddon';
+import { StructurizrAddon } from './addons/StructurizrAddon';
+import { PlotAddon } from './addons/PlotAddon';
 
 const markdownDocsContent = EntityContentBlueprint.make({
   name: 'markdown-docs',
@@ -137,6 +139,20 @@ const additionalDiagramsAddon = AddonBlueprint.make({
   },
 });
 
+const structurizrAddon = AddonBlueprint.make({
+  name: 'structurizr',
+  params: {
+    name: 'Structurizr',
+    location: 'Content',
+    component: StructurizrAddon,
+  },
+});
+
+const plotAddon = AddonBlueprint.make({
+  name: 'plot',
+  params: { name: 'Plot', location: 'Content', component: PlotAddon },
+});
+
 const plugin = createFrontendPlugin({
   pluginId: 'markdown-docs',
   extensions: [
@@ -159,6 +175,8 @@ const plugin = createFrontendPlugin({
     chemistryMatrixAddon as any,
     theoremProofAlgorithmAddon as any,
     additionalDiagramsAddon as any,
+    structurizrAddon as any,
+    plotAddon as any,
   ],
 });
 

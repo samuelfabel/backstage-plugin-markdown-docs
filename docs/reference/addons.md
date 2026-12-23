@@ -24,6 +24,8 @@ The renderer libraries are optional peer dependencies of `backstage-plugin-markd
 | D2          | `@d2lang/d2`                      |
 | Graphviz    | `@viz-js/viz`                     |
 | Vega        | `vega`, `vega-embed`, `vega-lite` |
+| Plot        | `@observablehq/plot`              |
+| Structurizr | None                              |
 | Admonitions | None                              |
 | Markmap     | `@markmap/parse`, `@markmap/view` |
 | DBML        | `@dbml/core`                      |
@@ -58,6 +60,8 @@ draw.io and LikeC4 are not optional peer dependencies of the frontend plugin. Th
 | D2          | Content  | Fenced `d2`                                            | Diagram as SVG                        |
 | Graphviz    | Content  | Fenced `dot`, `graphviz`                               | Graph as SVG                          |
 | Vega        | Content  | Fenced `vega`, `vega-lite`                             | Chart rendered with `vega-embed`      |
+| Plot        | Content  | Fenced `plot`, `observable-plot`                       | Chart rendered with Observable Plot   |
+| Structurizr | Content  | Fenced `structurizr`                                   | Structurizr views as SVG              |
 | Admonitions | Content  | `!!! type "Title"` or `> [!TYPE]`                      | Colored callout box                   |
 | Markmap     | Content  | Fenced `markmap`                                       | Mind map as SVG                       |
 | DBML        | Content  | Fenced `dbml`                                          | Table cards and a list of relations   |
@@ -184,6 +188,50 @@ Graphviz renders locally with `@viz-js/viz`. Both `dot` and `graphviz` fences wo
 ````
 
 Vega blocks must contain valid JSON. The addon renders with `vega-embed`, uses the SVG renderer, and hides the embed actions.
+
+### Observable Plot
+
+````markdown
+```plot
+{
+  "title": "Docs by team",
+  "data": {
+    "teams": [
+      { "team": "Alpha", "docs": 4 },
+      { "team": "Beta", "docs": 7 }
+    ]
+  },
+  "marks": [
+    { "mark": "barY", "data": "teams", "x": "team", "y": "docs", "fill": "team" }
+  ]
+}
+```
+````
+
+Plot blocks contain JSON in the plotdown shape. Top-level keys are `Plot.plot` options. `data` maps data set names to arrays, or to `{ "csv": "..." }`; a top-level array is used as default data. Each `marks` entry names a Plot mark in `mark`. A `transform` array lists transforms such as `filter`, `stackY`, or `groupX`. The addon converts the JSON to Plot options and renders with `@observablehq/plot`. Invalid JSON, an unknown mark or transform, or a missing data set restores the source code and logs `[markdown-docs] plot could not render a block`.
+
+### Structurizr
+
+````markdown
+```structurizr
+workspace {
+  model {
+    user = person "User" "Reads documentation"
+    docs = softwareSystem "markdown-docs" "Markdown viewer" {
+      plugin = container "Frontend plugin" "Renders Markdown"
+    }
+    user -> plugin "opens Documentation tab"
+  }
+  views {
+    systemContext docs context "System context" {
+      include *
+    }
+  }
+}
+```
+````
+
+The Structurizr addon parses the DSL and renders SVG in the browser. It needs no package, CLI, or server. It supports `person`, `softwareSystem`, `container`, and `component` elements, nested declarations, and relationships. It renders `systemContext`, `container`, `component`, and `systemLandscape` views. View `include` and `exclude` lines accept `*`, element ids, and basic `element.type==...` filters. `autoLayout` is accepted and ignored; the addon applies a simple layered layout. A block with several views renders them stacked. Invalid DSL restores the source code and logs `[markdown-docs] structurizr could not render a block`.
 
 ### Admonitions
 
@@ -432,7 +480,6 @@ TextSize adds a toolbar button. Each click increases the text size by 10%, from 
 
 - GitHub Flavored Markdown is supported by `remark-gfm`, including tables, task lists, and footnotes. Footnotes use `[^1]` and `[^1]: text`.
 - Raw HTML is parsed and then sanitized with `rehype-sanitize`.
-- Structurizr DSL has no browser renderer. Those blocks stay as normal code blocks.
 - Markdown syntax extensions (frontmatter, heading ids, table of contents, abbreviations, definition lists, underline, mark, insert, superscript, subscript, keyboard keys, spoilers, wiki links, attribute lists, critic markup, emoji shortcodes, smart symbols with ordinals and fractions, progress bars, fancy list markers, alphabetical and Roman fancy lists, content tabs, tab blocks, captions, HTML blocks, Markdown inside HTML elements, cards, badges, buttons, clickable task lists, citations and bibliography blocks, cross references, endnotes, ruby readings, text direction, magic links for repository references and mentions, escape all, better emphasis, newline to `<br>`, details blocks, and callout directives) work without an addon. Syntax highlighting for fenced blocks (`title`, `linenos`, `hl_lines`, `linewrap`, `fold`, `codehilite`, `linenums`), inline highlighting with `#!lang`, and tilde fences also work without an addon. See the [Markdown support reference](markdown-support.md).
 - File snippets use `--8<-- "path"` on its own line and become highlighted code blocks. A path can select a line range or a named section. Add `| markdown` to transclude Markdown instead, with optional `| b64` to embed local images as data URIs and `| striphtml` to remove HTML comments and event attributes. The backend expands them before rendering. See [Include files (snippets)](markdown-support.md#include-files-snippets).
 - Items that still need work are listed under [Not supported yet](markdown-support.md#not-supported-yet).

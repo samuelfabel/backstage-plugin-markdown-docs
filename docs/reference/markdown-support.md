@@ -51,7 +51,7 @@ Fenced code blocks use backticks or tildes (```js, ~~~python). The renderer keep
 - Known addon languages become rendered diagrams, math, or other output. The AdditionalDiagrams addon renders `gantt` and `gantt-chart` blocks, `class`, `class-diagram`, and `classdiagram` blocks, and `sequence`, `sequence-diagram`, and `sequencediagram` blocks with Mermaid.
 - `mathml` and `mml` blocks pass raw MathML through. `asciimath` and `am` blocks convert AsciiMath to MathML. `kroki-<type>` blocks embed a diagram image from Kroki. These need no addon.
 - Unknown languages stay as normal code blocks.
-- Structurizr DSL stays as a normal code block because the plugin has no browser renderer for it.
+- `structurizr` blocks render Structurizr DSL diagrams with the Structurizr addon. `plot` and `observable-plot` blocks render Observable Plot charts with the Plot addon.
 - The CopyCode addon adds a copy button to visible code blocks.
 
 ### Code highlighting
@@ -503,7 +503,7 @@ ii. Roman two
 
 These items from the MkDocs, pymdownx, and Markdown extension list still need work:
 
-- Structurizr DSL and Observable Plot renderers, the full MathJax engine, MyST and Quarto syntax beyond the supported directives and callouts, and Jupyter Markdown.
+- The full MathJax engine, MyST and Quarto syntax beyond the supported directives and callouts, and Jupyter Markdown.
 - Image galleries, responsive images, lazy loading, SVG/iframe/video/audio embeddings, and YouTube or Vimeo embeds.
 
 ## Unsupported or plain blocks

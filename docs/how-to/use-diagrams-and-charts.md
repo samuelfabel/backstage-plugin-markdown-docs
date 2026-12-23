@@ -14,6 +14,8 @@ The addon libraries are optional peer dependencies. Install only the packages fo
 | D2                 | `@d2lang/d2`                      |
 | Graphviz           | `@viz-js/viz`                     |
 | Vega and Vega-Lite | `vega`, `vega-embed`, `vega-lite` |
+| Observable Plot    | `@observablehq/plot`               |
+| Structurizr        | None                              |
 | Markmap            | `@markmap/parse`, `@markmap/view` |
 | DBML               | `@dbml/core`                      |
 
@@ -146,6 +148,54 @@ Use `vega` or `vega-lite` as the fence language. The block must contain valid JS
 
 The addon renders with `vega-embed`, uses the SVG renderer, and hides the embed actions. Vega needs the `vega` and `vega-lite` packages as well as `vega-embed`.
 
+## Observable Plot
+
+Use `plot` or `observable-plot` as the fence language. The block contains JSON in the plotdown shape:
+
+````markdown
+```plot
+{
+  "title": "Docs by team",
+  "data": {
+    "teams": [
+      { "team": "Alpha", "docs": 4 },
+      { "team": "Beta", "docs": 7 }
+    ]
+  },
+  "marks": [
+    { "mark": "barY", "data": "teams", "x": "team", "y": "docs", "fill": "team" }
+  ]
+}
+```
+````
+
+Top-level keys are `Plot.plot` options. `data` maps data set names to arrays or `{ "csv": "..." }`; a top-level array is default data. Each `marks` entry names a Plot mark in `mark`. A `transform` array lists transforms such as `filter`, `stackY`, or `groupX`. The addon converts the JSON and renders with `@observablehq/plot`. Invalid JSON or unknown names restore the source code.
+
+## Structurizr
+
+Use `structurizr` as the fence language. The addon parses a browser-side subset of Structurizr DSL and renders SVG:
+
+````markdown
+```structurizr
+workspace {
+  model {
+    user = person "User" "Reads documentation"
+    docs = softwareSystem "markdown-docs" "Markdown viewer" {
+      plugin = container "Frontend plugin" "Renders Markdown"
+    }
+    user -> plugin "opens Documentation tab"
+  }
+  views {
+    systemContext docs context "System context" {
+      include *
+    }
+  }
+}
+```
+````
+
+It supports `person`, `softwareSystem`, `container`, and `component` elements, nested declarations, and relationships. It renders `systemContext`, `container`, `component`, and `systemLandscape` views. `include` and `exclude` accept `*`, element ids, and basic `element.type==...` filters. `autoLayout` is accepted and ignored. A block with several views renders them stacked. It needs no package, CLI, or server.
+
 ## Markmap
 
 Use a fenced block with the `markmap` language:
@@ -245,7 +295,7 @@ The addon parses the DSL and computes the layout in the browser with `@likec4/la
 
 1. Start the app in `example-app` with `yarn start`.
 2. Open the `markdown-docs-demo` entity and select the **Documentation** tab.
-3. Open `README.md`. It has valid blocks for the diagram and chart addons, including additional diagrams, DBML, draw.io, and LikeC4.
+3. Open `README.md`. It has valid blocks for the diagram and chart addons, including additional diagrams, DBML, draw.io, LikeC4, Structurizr, and Observable Plot.
 4. Open `broken.md`. It has invalid blocks for the addons, including an additional diagram, draw.io, and LikeC4. Each invalid block must show its code again and write a warning to the browser console.
 5. Open `setup.md` and then return to `README.md`. The old diagrams from `setup.md` must disappear.
 

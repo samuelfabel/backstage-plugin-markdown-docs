@@ -121,6 +121,8 @@ These components are registered by the plugin and are also exported for custom m
 - `D2Addon`
 - `GraphvizAddon`
 - `VegaAddon`
+- `PlotAddon`
+- `StructurizrAddon`
 - `AdmonitionsAddon`
 - `MarkmapAddon`
 - `DBMLAddon`
