@@ -88,7 +88,7 @@ With the `| markdown` filter, the backend transcludes the file as Markdown. Rela
 | Configuration     | One annotation                                                                                                          | `mkdocs.yml`, `app-config.yaml`, and a publisher          |
 | Navigation        | List of `.md` and `.mdx` files                                                                                          | MkDocs navigation and theme                               |
 | Markdown features | GitHub Flavored Markdown, raw HTML, and built-in addons                                                                 | MkDocs Markdown extensions and Python plugins             |
-| Diagrams and math | Browser addons: Mermaid, PlantUML, D2, Graphviz, Vega, Observable Plot, Structurizr, KaTeX, draw.io, LikeC4, and others | MkDocs plugins that run during the docs build             |
+| Diagrams and math | Browser addons: Mermaid, PlantUML, D2, Graphviz, Vega, Observable Plot, Structurizr, KaTeX, MathJax, draw.io, LikeC4, and others | MkDocs plugins that run during the docs build             |
 | Search            | None in the page                                                                                                        | MkDocs search plugin                                      |
 | Extra runtime     | None beyond the Backstage app                                                                                           | Built docs and the TechDocs reader                        |
 

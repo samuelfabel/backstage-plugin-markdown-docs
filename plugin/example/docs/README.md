@@ -329,6 +329,17 @@ Roman list:
 i. Roman one
 ii. Roman two
 
+## MathJax
+
+Full TeX with MathJax, including AMS environments:
+
+```mathjax
+\begin{align}
+a^2 + b^2 &= c^2 \\
+\int_0^1 x^2 \, dx &= \frac{1}{3}
+\end{align}
+```
+
 ## Math and diagrams without an addon
 
 MathML inline: <math><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow></math> stays native.

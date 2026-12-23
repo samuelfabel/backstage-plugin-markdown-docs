@@ -110,3 +110,9 @@ workspace {
 ```plot
 { "marks": [
 ```
+
+## MathJax
+
+```mathjax
+\begin{matrix} a
+```

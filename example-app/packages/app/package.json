@@ -54,6 +54,7 @@
     "@viz-js/viz": "^3.32.0",
     "backstage-plugin-markdown-docs": "workspace:*",
     "katex": "^0.19.1",
+    "mathjax-full": "^3.2.2",
     "mermaid": "^12.4.1",
     "pako": "^2.1.0",
     "plantuml-encoder": "^1.4.0",

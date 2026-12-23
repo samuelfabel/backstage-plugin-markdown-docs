@@ -117,6 +117,7 @@ These components are registered by the plugin and are also exported for custom m
 - `CopyCodeAddon`
 - `TextSizeAddon`
 - `KaTeXAddon`
+- `MathJaxAddon`
 - `PlantUMLAddon`
 - `DrawioAddon`
 - `LikeC4Addon`

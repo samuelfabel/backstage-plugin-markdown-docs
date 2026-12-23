@@ -53,6 +53,7 @@ The addon renderers are optional peer dependencies of the frontend plugin. Insta
 | Mermaid               | `mermaid`                                             |
 | AdditionalDiagrams    | `mermaid`                                             |
 | KaTeX                 | `katex`                                               |
+| MathJax               | `mathjax-full`                                        |
 | ChemistryMatrix       | `katex`                                               |
 | TheoremProofAlgorithm | `katex`                                               |
 | PlantUML              | `plantuml-encoder`                                    |
@@ -172,5 +173,5 @@ Without this proxy entry, `/api` calls return the app HTML and guest sign-in fai
 - Choose the source for each entity with [Choose the documentation source for an entity](choose-documentation-source.md).
 - Check the available blocks in the [built-in addons reference](../reference/addons.md).
 - Add diagrams with [Add diagrams and charts to Markdown](use-diagrams-and-charts.md).
-- Add math with [Add math with KaTeX](use-math.md).
+- Add math with [Add math with KaTeX and MathJax](use-math.md).
 - Check the [HTTP API reference](../reference/http-api.md) and [frontend API reference](../reference/frontend-api.md).

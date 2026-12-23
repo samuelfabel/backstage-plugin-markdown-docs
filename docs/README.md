@@ -11,7 +11,7 @@ Use this index to find the page that matches your goal.
 | Point an entity at a docs folder or file                   | [Choose the documentation source for an entity](how-to/choose-documentation-source.md)                 |
 | See all annotation resolution rules                        | [Entity annotations reference](reference/entity-annotations.md)                                        |
 | Add diagrams and charts (including draw.io and LikeC4)     | [Add diagrams and charts to Markdown](how-to/use-diagrams-and-charts.md)                               |
-| Add math formulas, chemicals, matrices, or proofs          | [Add math with KaTeX](how-to/use-math.md)                                                              |
+| Add math formulas, chemicals, matrices, or proofs          | [Add math with KaTeX and MathJax](how-to/use-math.md)                                                  |
 | Include files from the docs source                         | [Include files (snippets)](reference/markdown-support.md#include-files-snippets)                       |
 | Add callout boxes or MDX blocks                            | [Add admonitions and MDX blocks](how-to/use-admonitions-and-mdx.md)                                    |
 | Add a copy button or change the text size                  | [Use the copy button and text size controls](how-to/use-copy-code-and-text-size.md)                    |
@@ -31,7 +31,7 @@ Use this index to find the page that matches your goal.
 - [Install the plugin in a Backstage app](how-to/install-in-backstage-app.md): copy the plugin packages, add addon libraries (including draw.io and LikeC4), register the plugins, and open the Documentation tab.
 - [Choose the documentation source for an entity](how-to/choose-documentation-source.md): use a local folder or file, a remote tree or file, TechDocs annotations, or `source-location`.
 - [Add diagrams and charts to Markdown](how-to/use-diagrams-and-charts.md): use Mermaid, Gantt, class, and sequence diagrams, PlantUML, D2, Graphviz, Vega, Observable Plot, Structurizr, Markmap, DBML, draw.io, and LikeC4 blocks.
-- [Add math with KaTeX](how-to/use-math.md): write display and inline math, chemical formulas, matrices, theorems, proofs, and algorithms, and fix missing-package or syntax problems.
+- [Add math with KaTeX and MathJax](how-to/use-math.md): write display, inline, and full TeX math, chemical formulas, matrices, theorems, proofs, and algorithms, and fix missing-package or syntax problems.
 - [Add admonitions and MDX blocks](how-to/use-admonitions-and-mdx.md): add MkDocs and GitHub callout boxes and compile fenced MDX blocks.
 - [Use the copy button and text size controls](how-to/use-copy-code-and-text-size.md): copy code blocks and change the documentation text size.
 - [Create a custom addon](how-to/create-a-custom-addon.md): write content and settings addons and register them in a Backstage app.

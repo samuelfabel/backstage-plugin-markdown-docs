@@ -40,6 +40,7 @@
     "@types/react-dom": "^18.3.7",
     "@viz-js/viz": "^3.32.0",
     "katex": "^0.19.1",
+    "mathjax-full": "^3.2.2",
     "mermaid": "^12.4.1",
     "pako": "^2.1.0",
     "plantuml-encoder": "^1.4.0",
@@ -60,6 +61,7 @@
     "@observablehq/plot": "^0.6.19",
     "@viz-js/viz": "^3.32.0",
     "katex": "^0.19.1",
+    "mathjax-full": "^3.2.2",
     "mermaid": "^12.4.1",
     "pako": "^2.1.0",
     "plantuml-encoder": "^1.4.0",
@@ -101,6 +103,9 @@
       "optional": true
     },
     "katex": {
+      "optional": true
+    },
+    "mathjax-full": {
       "optional": true
     },
     "mermaid": {

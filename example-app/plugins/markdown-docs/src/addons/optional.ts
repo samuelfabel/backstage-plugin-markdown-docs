@@ -118,3 +118,7 @@ export type LikeC4Api = {
     LikeC4View: ComponentType<Record<string, unknown>>;
   };
 };
+
+export type MathJaxApi = {
+  render(tex: string): string;
+};

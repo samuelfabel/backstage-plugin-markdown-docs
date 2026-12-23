@@ -318,5 +318,5 @@ For the syntax reference and behavior details of every addon, see the [built-in 
 ## Related pages
 
 - [Built-in addons reference](../reference/addons.md)
-- [Add math with KaTeX](use-math.md)
+- [Add math with KaTeX and MathJax](use-math.md)
 - [Install the plugin in a Backstage app](install-in-backstage-app.md)

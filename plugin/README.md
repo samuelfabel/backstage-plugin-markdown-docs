@@ -86,6 +86,7 @@ Built-in addons:
 - `Mermaid` (Content) — renders fenced `mermaid` code blocks as diagrams. Needs `mermaid`.
 - `AdditionalDiagrams` (Content) — renders fenced `gantt`, `class`, `sequence` blocks as Gantt, class, and sequence diagrams with Mermaid. Needs `mermaid`.
 - `KaTeX` (Content) — renders fenced `math`, `katex`, `latex`, `tex` and inline `$...$` math. Needs `katex`.
+- `MathJax` (Content) — renders fenced `mathjax` blocks with the full MathJax TeX engine as SVG. Needs `mathjax-full`.
 - `ChemistryMatrix` (Content) — renders fenced `chem`, `chemistry`, `mhchem`, `matrix`, `matrices` blocks with KaTeX and `mhchem`. Needs `katex`.
 - `TheoremProofAlgorithm` (Content) — renders fenced `theorem`, `teorema`, `proof`, `prova`, `algorithm`, `algoritmo` blocks with KaTeX math. Needs `katex`.
 - `CodeLanguages` (Content) — highlights fenced `r`, `julia`, `jl`, `matlab` blocks and inline `#!lang` code. Needs no extra package.

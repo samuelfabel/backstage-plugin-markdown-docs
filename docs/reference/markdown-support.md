@@ -51,7 +51,7 @@ Fenced code blocks use backticks or tildes (```js, ~~~python). The renderer keep
 - Known addon languages become rendered diagrams, math, or other output. The AdditionalDiagrams addon renders `gantt` and `gantt-chart` blocks, `class`, `class-diagram`, and `classdiagram` blocks, and `sequence`, `sequence-diagram`, and `sequencediagram` blocks with Mermaid.
 - `mathml` and `mml` blocks pass raw MathML through. `asciimath` and `am` blocks convert AsciiMath to MathML. `kroki-<type>` blocks embed a diagram image from Kroki. These need no addon.
 - Unknown languages stay as normal code blocks.
-- `structurizr` blocks render Structurizr DSL diagrams with the Structurizr addon. `plot` and `observable-plot` blocks render Observable Plot charts with the Plot addon. `drawio` and `likec4` blocks render draw.io diagrams and LikeC4 views with the draw.io and LikeC4 addons. Both accept a `file="path"` option to read the diagram from a file in the documentation source.
+- `structurizr` blocks render Structurizr DSL diagrams with the Structurizr addon. `plot` and `observable-plot` blocks render Observable Plot charts with the Plot addon. `drawio` and `likec4` blocks render draw.io diagrams and LikeC4 views with the draw.io and LikeC4 addons. Both accept a `file="path"` option to read the diagram from a file in the documentation source. `mathjax` blocks render full TeX with the MathJax addon.
 - The CopyCode addon adds a copy button to visible code blocks.
 
 ### Code highlighting
@@ -211,7 +211,7 @@ Filters combine with `|`:
 
 ## Math
 
-Display math uses a fenced block with `math`, `katex`, `latex`, or `tex`. Inline math uses `$...$`. The ChemistryMatrix addon adds `chem`, `chemistry`, and `mhchem` blocks for chemical formulas, and `matrix` and `matrices` blocks for matrices. It uses `katex` and its `mhchem` extension. The TheoremProofAlgorithm addon adds `theorem`, `teorema`, `proof`, `prova`, `algorithm`, and `algoritmo` blocks with inline and display math. Details are in [Add math with KaTeX](../how-to/use-math.md) and the [built-in addons reference](addons.md).
+Display math uses a fenced block with `math`, `katex`, `latex`, or `tex`. Inline math uses `$...$`. The ChemistryMatrix addon adds `chem`, `chemistry`, and `mhchem` blocks for chemical formulas, and `matrix` and `matrices` blocks for matrices. It uses `katex` and its `mhchem` extension. The TheoremProofAlgorithm addon adds `theorem`, `teorema`, `proof`, `prova`, `algorithm`, and `algoritmo` blocks with inline and display math. The MathJax addon adds `mathjax` blocks for full TeX, including environments such as `align`. Details are in [Add math with KaTeX and MathJax](../how-to/use-math.md) and the [built-in addons reference](addons.md).
 
 ### Math without an addon
 
@@ -524,7 +524,7 @@ ii. Roman two
 
 These items from the MkDocs, pymdownx, and Markdown extension list still need work:
 
-- The full MathJax engine, MyST and Quarto syntax beyond the supported directives and callouts, and Jupyter Markdown.
+- MyST and Quarto syntax beyond the supported directives and callouts, and Jupyter Markdown.
 - Image galleries, responsive images, lazy loading, SVG/iframe/video/audio embeddings, and YouTube or Vimeo embeds.
 
 ## Unsupported or plain blocks

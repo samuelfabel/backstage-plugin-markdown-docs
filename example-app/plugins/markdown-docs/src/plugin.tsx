@@ -25,6 +25,7 @@ import { StructurizrAddon } from './addons/StructurizrAddon';
 import { PlotAddon } from './addons/PlotAddon';
 import { DrawioAddon } from './addons/DrawioAddon';
 import { LikeC4Addon } from './addons/LikeC4Addon';
+import { MathJaxAddon } from './addons/MathJaxAddon';
 
 const markdownDocsContent = EntityContentBlueprint.make({
   name: 'markdown-docs',
@@ -165,6 +166,11 @@ const likec4Addon = AddonBlueprint.make({
   params: { name: 'LikeC4', location: 'Content', component: LikeC4Addon },
 });
 
+const mathjaxAddon = AddonBlueprint.make({
+  name: 'mathjax',
+  params: { name: 'MathJax', location: 'Content', component: MathJaxAddon },
+});
+
 const plugin = createFrontendPlugin({
   pluginId: 'markdown-docs',
   extensions: [
@@ -191,6 +197,7 @@ const plugin = createFrontendPlugin({
     plotAddon as any,
     drawioAddon as any,
     likec4Addon as any,
+    mathjaxAddon as any,
   ],
 });
 

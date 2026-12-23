@@ -5,6 +5,7 @@ import {
   type DrawioApi,
   type KatexApi,
   type LikeC4Api,
+  type MathJaxApi,
   type MarkmapApi,
   type MdxEvaluate,
   type MermaidApi,
@@ -222,5 +223,48 @@ export async function loadLikeC4(): Promise<LikeC4Api> {
       '@likec4/language-services',
       '@likec4/diagram',
     ]);
+  }
+}
+
+export async function loadMathJax(): Promise<MathJaxApi> {
+  try {
+    // @ts-ignore mathjax-full is an optional peer dependency
+    const { mathjax } = await import(
+      /* webpackMode: "weak" */ 'mathjax-full/js/mathjax.js'
+    );
+    // @ts-ignore mathjax-full is an optional peer dependency
+    const { TeX } = await import(
+      /* webpackMode: "weak" */ 'mathjax-full/js/input/tex.js'
+    );
+    // @ts-ignore mathjax-full is an optional peer dependency
+    const { AllPackages } = await import(
+      /* webpackMode: "weak" */ 'mathjax-full/js/input/tex/AllPackages.js'
+    );
+    // @ts-ignore mathjax-full is an optional peer dependency
+    const { SVG } = await import(
+      /* webpackMode: "weak" */ 'mathjax-full/js/output/svg.js'
+    );
+    // @ts-ignore mathjax-full is an optional peer dependency
+    const { liteAdaptor } = await import(
+      /* webpackMode: "weak" */ 'mathjax-full/js/adaptors/liteAdaptor.js'
+    );
+    // @ts-ignore mathjax-full is an optional peer dependency
+    const { RegisterHTMLHandler } = await import(
+      /* webpackMode: "weak" */ 'mathjax-full/js/handlers/html.js'
+    );
+    const adaptor = liteAdaptor();
+    RegisterHTMLHandler(adaptor);
+    const document = mathjax.document('', {
+      InputJax: new TeX({ packages: AllPackages }),
+      OutputJax: new SVG({ fontCache: 'local' }),
+    });
+    return {
+      render(tex: string) {
+        const node = document.convert(tex, { display: true });
+        return adaptor.outerHTML(node) as string;
+      },
+    };
+  } catch (error) {
+    throw convertLoadError(error, 'MathJax', ['mathjax-full']);
   }
 }

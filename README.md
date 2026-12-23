@@ -23,10 +23,10 @@
 - Highlights R, Julia, MATLAB, diff, and terminal blocks through the CodeLanguages and DiffTerminal addons.
 - Includes files or parts of files from the documentation source with `--8<-- "path"` as highlighted code blocks. Paths are relative to the Markdown file or start at the source root with `/`. You can select lines, ranges, or named sections; traversal, missing files, binary files, and files above 256 KB show a visible error. Add `| markdown` to transclude Markdown instead of a code block, `| b64` to embed local images as data URIs, and `| striphtml` to remove HTML comments and event attributes.
 - Annotates code blocks with `# (1)`, `// (1)`, `-- (1)`, `% (1)`, or `; (1)` markers followed by an ordered list. The marker comment becomes a badge and the list renders below the code.
-- Renders fenced blocks with built-in addons: Mermaid, additional Gantt/class/sequence diagrams, PlantUML, D2, Graphviz, Vega and Vega-Lite, Observable Plot, Structurizr, KaTeX math, chemical formulas and matrices, theorem/proof/algorithm blocks, MkDocs and GitHub admonitions, Markmap mind maps, DBML tables, and MDX.
+- Renders fenced blocks with built-in addons: Mermaid, additional Gantt/class/sequence diagrams, PlantUML, D2, Graphviz, Vega and Vega-Lite, Observable Plot, Structurizr, KaTeX math, MathJax math, chemical formulas and matrices, theorem/proof/algorithm blocks, MkDocs and GitHub admonitions, Markmap mind maps, DBML tables, and MDX.
 - Renders draw.io and LikeC4 blocks with built-in addons. Both render in the browser without a static draw.io viewer script or a LikeC4 build step. Both accept a `file="path"` option to load the diagram from a file in the documentation source.
 - Renders inline math with `$...$`.
-- Renders MathML directly, converts AsciiMath and TeX math delimiters to MathML, embeds Kroki diagrams with `kroki-<type>` blocks, and shows Marp slide decks with `marp: true` frontmatter.
+- Renders MathML directly, converts AsciiMath and TeX math delimiters to MathML, renders full TeX in `mathjax` blocks with MathJax, embeds Kroki diagrams with `kroki-<type>` blocks, and shows Marp slide decks with `marp: true` frontmatter.
 - Adds a copy button to code blocks and a toolbar button that changes the text size from 100% to 150%.
 - Loads addon renderer libraries only when their block appears, and keeps working when a library is missing.
 - Accepts custom addons as extensions of the `markdown-docs` frontend plugin.
@@ -54,7 +54,7 @@
 - [Install the plugin in a Backstage app](docs/how-to/install-in-backstage-app.md)
 - [Choose the documentation source for an entity](docs/how-to/choose-documentation-source.md)
 - [Add diagrams and charts to Markdown](docs/how-to/use-diagrams-and-charts.md)
-- [Add math with KaTeX](docs/how-to/use-math.md)
+- [Add math with KaTeX and MathJax](docs/how-to/use-math.md)
 - [Add admonitions and MDX blocks](docs/how-to/use-admonitions-and-mdx.md)
 - [Use the copy button and text size controls](docs/how-to/use-copy-code-and-text-size.md)
 - [Create a custom addon](docs/how-to/create-a-custom-addon.md)

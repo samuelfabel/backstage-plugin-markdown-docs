@@ -18,6 +18,7 @@ The renderer libraries are optional peer dependencies of `backstage-plugin-markd
 | Mermaid               | `mermaid`                                             |
 | AdditionalDiagrams    | `mermaid`                                             |
 | KaTeX                 | `katex`                                               |
+| MathJax               | `mathjax-full`                                        |
 | ChemistryMatrix       | `katex`                                               |
 | TheoremProofAlgorithm | `katex`                                               |
 | PlantUML              | `plantuml-encoder`                                    |
@@ -56,6 +57,7 @@ draw.io and LikeC4 use the same optional peer dependency pattern. Skipping their
 | Mermaid               | Content  | Fenced `mermaid`                                                                                                           | Diagram as SVG                                       |
 | AdditionalDiagrams    | Content  | Fenced `gantt`, `gantt-chart`, `class-diagram`, `classdiagram`, `class`, `sequence-diagram`, `sequencediagram`, `sequence` | Gantt, class, and sequence diagrams as SVG           |
 | KaTeX                 | Content  | Fenced `math`, `katex`, `latex`, `tex`; inline `$...$`                                                                     | Math formulas                                        |
+| MathJax               | Content  | Fenced `mathjax`                                                                                                           | Full TeX as SVG with MathJax                         |
 | ChemistryMatrix       | Content  | Fenced `chem`, `chemistry`, `mhchem`, `matrix`, `matrices`                                                                 | Chemical formulas and matrices with KaTeX            |
 | TheoremProofAlgorithm | Content  | Fenced `theorem`, `teorema`, `proof`, `prova`, `algorithm`, `algoritmo`                                                    | Theorem, proof, and algorithm blocks with KaTeX math |
 | PlantUML              | Content  | Fenced `plantuml`, `puml`                                                                                                  | Diagram image from a PlantUML server                 |
@@ -133,6 +135,21 @@ Inline math works too: $a^2 + b^2 = c^2$.
 ```
 
 Inline math runs inside paragraphs, list items, table cells, definition lists, and summary elements. It skips code blocks and existing rendered math. Display math throws on invalid input. Inline math renders errors with `throwOnError: false`.
+
+### MathJax
+
+The MathJax addon renders a fenced `mathjax` block with the full MathJax TeX engine, including AMS environments and macros. It writes an SVG into the page.
+
+````markdown
+```mathjax
+\begin{align}
+a^2 + b^2 &= c^2 \\
+\int_0^1 x^2 \, dx &= \frac{1}{3}
+\end{align}
+```
+````
+
+MathJax loads `mathjax-full` and its TeX packages, so it renders more TeX syntax than the built-in math support. Use it when a formula needs an environment such as `align`, or when you want MathJax output. If `mathjax-full` is missing, the addon shows the install notice. A TeX error restores the source code and logs `[markdown-docs] mathjax could not render a block`.
 
 ### PlantUML
 
@@ -489,7 +506,7 @@ TextSize adds a toolbar button. Each click increases the text size by 10%, from 
 
 The Markdown body renders to sanitized HTML and keeps the `language-*` class on fenced code blocks. Each Content addon finds its blocks by that class.
 
-- Heavy renderers and `katex` CSS load with a weak dynamic `import()` only when their first block appears. The bundler makes a separate chunk when the package is installed and only warns when it is missing. The renderer packages are optional peer dependencies; see [Install addon libraries](#install-addon-libraries).
+- Heavy renderers, `mathjax-full`, and `katex` CSS load with a weak dynamic `import()` only when their first block appears. The bundler makes a separate chunk when the package is installed and only warns when it is missing. The renderer packages are optional peer dependencies; see [Install addon libraries](#install-addon-libraries).
 - Blocks render one at a time, so one bad block does not stop the others.
 - If a renderer fails, the addon removes its output and shows the original code block again.
 - The browser console receives `[markdown-docs] <name> could not render a block`.
@@ -522,7 +539,7 @@ For fenced code blocks, use the exported `useCodeBlocks` helper. It finds the ma
 - [See the Documentation tab in the example app](../tutorials/getting-started.md)
 - [Use the copy button and text size controls](../how-to/use-copy-code-and-text-size.md)
 - [Add diagrams and charts to Markdown](../how-to/use-diagrams-and-charts.md)
-- [Add math with KaTeX](../how-to/use-math.md)
+- [Add math with KaTeX and MathJax](../how-to/use-math.md)
 - [Add admonitions and MDX blocks](../how-to/use-admonitions-and-mdx.md)
 - [Create a custom addon](../how-to/create-a-custom-addon.md)
 - [Markdown support reference](markdown-support.md)
