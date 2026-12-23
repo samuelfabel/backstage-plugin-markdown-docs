@@ -49,10 +49,7 @@ export default defineConfig({
 
   retries: process.env.CI ? 2 : 0,
 
-  reporter: [
-    ['github'],
-    ['html', { open: 'never', outputFolder: 'e2e-test-report' }],
-  ],
+  reporter: [['html', { open: 'never', outputFolder: 'e2e-test-report' }]],
 
   use: {
     baseURL: playwrightUrl ?? 'http://localhost:7007',

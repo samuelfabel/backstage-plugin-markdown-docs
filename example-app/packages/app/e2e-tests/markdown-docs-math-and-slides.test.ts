@@ -38,7 +38,8 @@ test('renders MathML, AsciiMath, TeX math, and Kroki diagrams without an addon',
 });
 
 test('renders Marp slides from a Markdown file', async ({ page }) => {
-  await openDemoDocs(page, 'marp.md');
+  await openDemoDocs(page);
+  await page.getByRole('button', { name: 'marp.md', exact: true }).click();
 
   await expect(page.locator('.markdown-docs-slides')).toHaveCount(1);
   const slides = page.locator('.markdown-docs-slide');
