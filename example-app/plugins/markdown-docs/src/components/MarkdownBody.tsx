@@ -121,6 +121,232 @@ const useStyles = makeStyles(
       '& .markdown-docs-code-block': {
         margin: theme.spacing(1, 0),
       },
+      '& .markdown-docs-cards': {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+        gap: theme.spacing(1.5),
+        margin: theme.spacing(1.5, 0),
+      },
+      '& .markdown-docs-card': {
+        border: `1px solid ${theme.palette.border}`,
+        borderRadius: 6,
+        padding: theme.spacing(1.5),
+        backgroundColor: theme.palette.background.paper,
+        '& > :last-child': {
+          marginBottom: 0,
+        },
+      },
+      '& .markdown-docs-card-title': {
+        fontWeight: 600,
+        marginBottom: theme.spacing(0.75),
+      },
+      '& .markdown-docs-badge': {
+        display: 'inline-block',
+        padding: '0.1em 0.55em',
+        borderRadius: 999,
+        border: `1px solid ${theme.palette.border}`,
+        backgroundColor:
+          theme.palette.type === 'dark' ? '#2d333b' : '#eaeef2',
+        color: theme.palette.text.primary,
+        fontSize: '0.78em',
+        fontWeight: 600,
+        lineHeight: 1.5,
+        verticalAlign: 'middle',
+      },
+      '& .markdown-docs-badge.success': {
+        borderColor: theme.palette.type === 'dark' ? '#2ea043' : '#82d39b',
+        backgroundColor: theme.palette.type === 'dark' ? '#12361d' : '#dafbe1',
+        color: theme.palette.type === 'dark' ? '#aff5b4' : '#116329',
+      },
+      '& .markdown-docs-badge.warning': {
+        borderColor: theme.palette.type === 'dark' ? '#bb8009' : '#e3b341',
+        backgroundColor: theme.palette.type === 'dark' ? '#3b2e00' : '#fff8c5',
+        color: theme.palette.type === 'dark' ? '#f2cc60' : '#7d4e00',
+      },
+      '& .markdown-docs-badge.danger': {
+        borderColor: theme.palette.type === 'dark' ? '#f85149' : '#ff8182',
+        backgroundColor: theme.palette.type === 'dark' ? '#4b1113' : '#ffebe9',
+        color: theme.palette.type === 'dark' ? '#ffdcd7' : '#a40e26',
+      },
+      '& .markdown-docs-badge.info': {
+        borderColor: theme.palette.type === 'dark' ? '#58a6ff' : '#80ccff',
+        backgroundColor: theme.palette.type === 'dark' ? '#0c2d6b' : '#ddf4ff',
+        color: theme.palette.type === 'dark' ? '#b6e3ff' : '#0550ae',
+      },
+      '& a.md-button, & .md-button': {
+        display: 'inline-block',
+        padding: theme.spacing(0.75, 1.5),
+        border: `1px solid ${theme.palette.link}`,
+        borderRadius: 4,
+        color: theme.palette.link,
+        fontWeight: 600,
+        lineHeight: 1.2,
+        textDecoration: 'none',
+        '&:hover': {
+          backgroundColor: theme.palette.type === 'dark' ? '#1b2330' : '#f0f6ff',
+        },
+        '&:focus-visible': {
+          outline: `2px solid ${theme.palette.link}`,
+          outlineOffset: 2,
+        },
+      },
+      '& a.md-button--primary, & .md-button--primary': {
+        backgroundColor: theme.palette.link,
+        borderColor: theme.palette.link,
+        color: theme.palette.type === 'dark' ? '#0d1117' : '#ffffff',
+        '&:hover': {
+          backgroundColor: theme.palette.link,
+          opacity: 0.9,
+        },
+      },
+      '& .markdown-docs-task-list': {
+        paddingLeft: theme.spacing(2.5),
+      },
+      '& .markdown-docs-task-item': {
+        listStyle: 'none',
+        margin: theme.spacing(0.25, 0),
+      },
+      '& .markdown-docs-task-checkbox': {
+        marginRight: theme.spacing(0.75),
+        verticalAlign: 'middle',
+        cursor: 'pointer',
+      },
+      '& .markdown-docs-citation': {
+        fontSize: '0.8em',
+      },
+      '& .markdown-docs-citation-link': {
+        textDecoration: 'none',
+      },
+      '& .markdown-docs-xref': {
+        textDecoration: 'underline',
+      },
+      '& .markdown-docs-bibliography': {
+        margin: theme.spacing(1.5, 0),
+        padding: theme.spacing(1, 1.5),
+        border: `1px solid ${theme.palette.border}`,
+        borderRadius: 4,
+        backgroundColor: theme.palette.background.paper,
+      },
+      '& .markdown-docs-bibliography-title': {
+        fontWeight: 600,
+        marginBottom: theme.spacing(0.75),
+      },
+      '& .markdown-docs-bibliography-entry': {
+        margin: theme.spacing(0.5, 0),
+      },
+      '& .markdown-docs-bibliography-entry:target': {
+        backgroundColor:
+          theme.palette.type === 'dark' ? '#1b2330' : '#f0f6ff',
+      },
+      '& .markdown-docs-bibliography-number': {
+        marginRight: theme.spacing(0.5),
+        fontWeight: 600,
+      },
+      '& .markdown-docs-endnotes': {
+        margin: theme.spacing(1.5, 0),
+      },
+      '& .markdown-docs-endnotes-title': {
+        fontWeight: 600,
+        fontSize: '1.05em',
+        marginBottom: theme.spacing(0.5),
+      },
+      '& ruby rt': {
+        fontSize: '0.6em',
+      },
+      '& .markdown-docs-figure': {
+        margin: theme.spacing(1, 0),
+      },
+      '& .markdown-docs-figure figcaption': {
+        marginTop: theme.spacing(0.5),
+        color: theme.palette.textSubtle,
+        fontSize: '0.9em',
+      },
+      '& .markdown-docs-figure figcaption p': {
+        margin: 0,
+      },
+      '& .markdown-docs-fold-input': {
+        position: 'absolute',
+        width: 0,
+        height: 0,
+        opacity: 0,
+        margin: 0,
+        pointerEvents: 'none',
+      },
+      '& .markdown-docs-fold-label': {
+        display: 'inline-block',
+        marginTop: theme.spacing(0.5),
+        fontSize: '0.8em',
+        color: theme.palette.link,
+        cursor: 'pointer',
+        userSelect: 'none',
+      },
+      '& .markdown-docs-fold-less': {
+        display: 'none',
+      },
+      '& .markdown-docs-foldable .markdown-docs-fold-hidden': {
+        display: 'none',
+      },
+      '& .markdown-docs-fold-input:checked ~ pre .markdown-docs-fold-hidden': {
+        display: 'block',
+      },
+      '& .markdown-docs-fold-input:checked ~ .markdown-docs-fold-label .markdown-docs-fold-more':
+        {
+          display: 'none',
+        },
+      '& .markdown-docs-fold-input:checked ~ .markdown-docs-fold-label .markdown-docs-fold-less':
+        {
+          display: 'inline',
+        },
+      '& .markdown-docs-fold-input:focus-visible ~ .markdown-docs-fold-label': {
+        outline: `2px solid ${theme.palette.link}`,
+        outlineOffset: 2,
+      },
+      '& .markdown-docs-tabs': {
+        display: 'flex',
+        flexWrap: 'wrap',
+        margin: theme.spacing(1, 0),
+        border: `1px solid ${theme.palette.border}`,
+        borderRadius: 4,
+        overflow: 'hidden',
+      },
+      '& .markdown-docs-tab-input': {
+        position: 'absolute',
+        width: 0,
+        height: 0,
+        opacity: 0,
+        margin: 0,
+        pointerEvents: 'none',
+      },
+      '& .markdown-docs-tab-label': {
+        padding: theme.spacing(0.75, 1.5),
+        cursor: 'pointer',
+        fontSize: '0.85em',
+        fontWeight: 500,
+        color: theme.palette.textSubtle,
+        borderBottom: `1px solid ${theme.palette.border}`,
+        backgroundColor: theme.palette.background.paper,
+        userSelect: 'none',
+      },
+      '& .markdown-docs-tab-input:checked + .markdown-docs-tab-label': {
+        color: 'inherit',
+        borderBottom: `2px solid ${theme.palette.link}`,
+        backgroundColor:
+          theme.palette.type === 'dark' ? '#1b2330' : '#f0f6ff',
+      },
+      '& .markdown-docs-tab-input:focus-visible + .markdown-docs-tab-label': {
+        outline: `2px solid ${theme.palette.link}`,
+        outlineOffset: -2,
+      },
+      '& .markdown-docs-tab-content': {
+        display: 'none',
+        width: '100%',
+        padding: theme.spacing(0, 1.5),
+        boxSizing: 'border-box',
+      },
+      '& .markdown-docs-tab-input:checked + .markdown-docs-tab-label + .markdown-docs-tab-content':
+        {
+          display: 'block',
+        },
       '& .markdown-docs-annotated-code': {
         margin: theme.spacing(1, 0),
       },
@@ -287,6 +513,43 @@ const useStyles = makeStyles(
         margin: theme.spacing(0.5, 0),
         overflowX: 'auto',
       },
+      '& .markdown-docs-math': {
+        margin: theme.spacing(1, 0),
+        overflowX: 'auto',
+      },
+      '& .markdown-docs-math-inline': {
+        display: 'inline',
+        margin: 0,
+        overflowX: 'visible',
+      },
+      '& .markdown-docs-math-display': {
+        textAlign: 'center',
+      },
+      '& .markdown-docs-kroki img': {
+        maxWidth: '100%',
+      },
+      '& .markdown-docs-slides': {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: theme.spacing(2),
+        margin: theme.spacing(1.5, 0),
+      },
+      '& .markdown-docs-slide': {
+        border: `1px solid ${theme.palette.border}`,
+        borderRadius: 6,
+        padding: theme.spacing(2),
+        backgroundColor: theme.palette.background.paper,
+        minHeight: 180,
+        '& > :first-child': {
+          marginTop: 0,
+        },
+        '& > :last-child': {
+          marginBottom: 0,
+        },
+      },
+      '& .markdown-docs-slide.lead': {
+        textAlign: 'center',
+      },
       '& .markdown-docs-snippet-error': {
         border: '1px solid #d32f2f',
         backgroundColor: '#fdecea',
@@ -305,13 +568,94 @@ const schema = {
   ...defaultSchema,
   // Keep heading ids stable, so table-of-contents links and anchor links work.
   clobberPrefix: '',
-  tagNames: [...(defaultSchema.tagNames ?? []), 'u', 'progress'],
+  tagNames: Array.from(
+    new Set([
+      ...(defaultSchema.tagNames ?? []),
+      'u',
+      'progress',
+      'label',
+      'section',
+      'article',
+      'aside',
+      'header',
+      'footer',
+      'main',
+      'nav',
+      'ruby',
+      'rt',
+      'rp',
+      'math',
+      'mrow',
+      'mi',
+      'mn',
+      'mo',
+      'ms',
+      'mtext',
+      'mspace',
+      'msup',
+      'msub',
+      'msubsup',
+      'mfrac',
+      'msqrt',
+      'mroot',
+      'mover',
+      'munder',
+      'munderover',
+      'mtable',
+      'mtr',
+      'mtd',
+      'mstyle',
+      'mpadded',
+      'mphantom',
+      'menclose',
+      'mmultiscripts',
+      'mprescripts',
+      'semantics',
+      'annotation',
+      'annotation-xml',
+    ]),
+  ),
   attributes: {
     ...defaultSchema.attributes,
     // Keep class names for code highlighting, addons and extension styles.
-    '*': [...(defaultSchema.attributes?.['*'] ?? []), 'className'],
+    '*': [...(defaultSchema.attributes?.['*'] ?? []), 'className', 'data*'],
     progress: ['value', 'max'],
+    math: ['display', 'dir', 'xmlns'],
+    mi: ['mathvariant'],
+    mn: ['mathvariant'],
+    mtext: ['mathvariant'],
+    mo: [
+      'fence',
+      'separator',
+      'lspace',
+      'rspace',
+      'stretchy',
+      'symmetric',
+      'largeop',
+      'movablelimits',
+      'accent',
+      'form',
+      'mathvariant',
+    ],
+    mfrac: ['linethickness'],
+    mspace: ['width', 'height', 'depth'],
+    mtable: ['columnalign', 'rowspacing', 'columnspacing'],
+    mtd: ['columnalign', 'rowspan', 'columnspan'],
+    mstyle: ['displaystyle', 'scriptlevel', 'mathvariant'],
+    mover: ['accent'],
+    munder: ['accentunder'],
+    munderover: ['accent', 'accentunder'],
+    menclose: ['notation'],
+    annotation: ['encoding'],
+    ol: ['type', 'start', 'className'],
+    input: ['type', 'name', 'id', 'checked', 'disabled', 'className'],
+    label: ['htmlFor', 'className'],
+    // The default schema restricts li class names to `task-list-item`.
+    li: ['className'],
   },
+  // The default schema forces inputs to be disabled checkboxes. Tabs and code
+  // folding need enabled radio buttons and checkboxes.
+  required: { ...defaultSchema.required, input: {} },
 };
 
 const processor = unified()

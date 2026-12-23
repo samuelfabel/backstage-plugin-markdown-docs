@@ -2,11 +2,15 @@ import {
   AddonPackageMissingError,
   type D2Constructor,
   type DbmlParser,
+  type DrawioApi,
   type KatexApi,
+  type LikeC4Api,
+  type MathJaxApi,
   type MarkmapApi,
   type MdxEvaluate,
   type MermaidApi,
   type PlantUmlEncoder,
+  type PlotApi,
   type VegaEmbed,
   type VizApi,
 } from './optional';
@@ -174,5 +178,93 @@ export async function loadMdxEvaluate(): Promise<MdxEvaluate> {
     return mdx.evaluateSync as MdxEvaluate;
   } catch (error) {
     throw convertLoadError(error, 'MDX', ['@mdx-js/mdx']);
+  }
+}
+
+export async function loadPlot(): Promise<PlotApi> {
+  try {
+    // @ts-ignore @observablehq/plot is an optional peer dependency
+    const module = await import(/* webpackMode: "weak" */ '@observablehq/plot');
+    return module as unknown as PlotApi;
+  } catch (error) {
+    throw convertLoadError(error, 'Plot', ['@observablehq/plot']);
+  }
+}
+
+export async function loadDrawio(): Promise<DrawioApi> {
+  try {
+    // @ts-ignore @maxgraph/core is an optional peer dependency
+    const maxgraph = await import(/* webpackMode: "weak" */ '@maxgraph/core');
+    // @ts-ignore pako is an optional peer dependency
+    const pako = await import(/* webpackMode: "weak" */ 'pako');
+    return {
+      Graph: maxgraph.Graph as unknown as DrawioApi['Graph'],
+      ModelXmlSerializer: maxgraph.ModelXmlSerializer as unknown as DrawioApi['ModelXmlSerializer'],
+      inflateRaw: (pako as any).inflateRaw as DrawioApi['inflateRaw'],
+    };
+  } catch (error) {
+    throw convertLoadError(error, 'Drawio', ['@maxgraph/core', 'pako']);
+  }
+}
+
+export async function loadLikeC4(): Promise<LikeC4Api> {
+  try {
+    const languageServices = await import(
+      /* webpackMode: "weak" */ '@likec4/language-services/browser'
+    );
+    // @ts-ignore @likec4/diagram is an optional peer dependency
+    const diagram = await import(/* webpackMode: "weak" */ '@likec4/diagram');
+    return {
+      fromSource: languageServices.fromSource as LikeC4Api['fromSource'],
+      diagram: diagram as unknown as LikeC4Api['diagram'],
+    };
+  } catch (error) {
+    throw convertLoadError(error, 'LikeC4', [
+      '@likec4/language-services',
+      '@likec4/diagram',
+    ]);
+  }
+}
+
+export async function loadMathJax(): Promise<MathJaxApi> {
+  try {
+    // @ts-ignore mathjax-full is an optional peer dependency
+    const { mathjax } = await import(
+      /* webpackMode: "weak" */ 'mathjax-full/js/mathjax.js'
+    );
+    // @ts-ignore mathjax-full is an optional peer dependency
+    const { TeX } = await import(
+      /* webpackMode: "weak" */ 'mathjax-full/js/input/tex.js'
+    );
+    // @ts-ignore mathjax-full is an optional peer dependency
+    const { AllPackages } = await import(
+      /* webpackMode: "weak" */ 'mathjax-full/js/input/tex/AllPackages.js'
+    );
+    // @ts-ignore mathjax-full is an optional peer dependency
+    const { SVG } = await import(
+      /* webpackMode: "weak" */ 'mathjax-full/js/output/svg.js'
+    );
+    // @ts-ignore mathjax-full is an optional peer dependency
+    const { liteAdaptor } = await import(
+      /* webpackMode: "weak" */ 'mathjax-full/js/adaptors/liteAdaptor.js'
+    );
+    // @ts-ignore mathjax-full is an optional peer dependency
+    const { RegisterHTMLHandler } = await import(
+      /* webpackMode: "weak" */ 'mathjax-full/js/handlers/html.js'
+    );
+    const adaptor = liteAdaptor();
+    RegisterHTMLHandler(adaptor);
+    const document = mathjax.document('', {
+      InputJax: new TeX({ packages: AllPackages }),
+      OutputJax: new SVG({ fontCache: 'local' }),
+    });
+    return {
+      render(tex: string) {
+        const node = document.convert(tex, { display: true });
+        return adaptor.outerHTML(node) as string;
+      },
+    };
+  } catch (error) {
+    throw convertLoadError(error, 'MathJax', ['mathjax-full']);
   }
 }

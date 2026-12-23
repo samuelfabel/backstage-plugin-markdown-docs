@@ -70,6 +70,14 @@ model {
   user = actor 'User'
 ```
 
+## Missing diagram files
+
+```drawio file="diagrams/missing.drawio"
+```
+
+```likec4 file="diagrams/missing.likec4"
+```
+
 ## Markmap
 
 Markmap accepts almost any text. This block has no text, so the map would be
@@ -85,4 +93,26 @@ empty; the addon counts that as a failure.
 # Bad MDX
 
 <MyComponent>
+```
+
+## Structurizr
+
+```structurizr
+workspace {
+  model {
+    user = person
+  }
+}
+```
+
+## Observable Plot
+
+```plot
+{ "marks": [
+```
+
+## MathJax
+
+```mathjax
+\begin{matrix} a
 ```

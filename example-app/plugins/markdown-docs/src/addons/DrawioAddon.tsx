@@ -1,17 +1,7 @@
-import {
-  useCodeBlocks,
-  type MarkdownDocsAddonComponentProps,
-} from 'backstage-plugin-markdown-docs';
-
-async function inflateDiagram(value: string): Promise<string> {
-  const pako = await import('pako');
-  const binary = atob(value.replace(/\s+/g, ''));
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return decodeURIComponent(pako.inflateRaw(bytes, { to: 'string' }));
-}
+import type { MarkdownDocsAddonComponentProps } from '../alpha';
+import { useCodeBlocks } from './dom';
+import type { DrawioApi } from './optional';
+import { loadDrawio } from './optionalModules';
 
 function parseXml(xml: string): Document {
   const doc = new DOMParser().parseFromString(xml, 'text/xml');
@@ -21,11 +11,26 @@ function parseXml(xml: string): Document {
   return doc;
 }
 
+async function inflateDiagram(
+  value: string,
+  inflateRaw: DrawioApi['inflateRaw'],
+): Promise<string> {
+  const binary = atob(value.replace(/\s+/g, ''));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return decodeURIComponent(inflateRaw(bytes, { to: 'string' }));
+}
+
 /**
  * Returns the mxGraphModel XML for the first page of a draw.io block.
  * Accepts plain mxGraphModel XML, plain mxfile XML, and compressed mxfile pages.
  */
-async function graphModelXml(code: string): Promise<string> {
+async function graphModelXml(
+  code: string,
+  inflateRaw: DrawioApi['inflateRaw'],
+): Promise<string> {
   const text = code.trim();
   if (!text) throw new Error('Empty drawio block');
 
@@ -44,7 +49,7 @@ async function graphModelXml(code: string): Promise<string> {
 
     const payload = (diagram.textContent ?? '').trim();
     if (!payload) throw new Error('Empty drawio diagram page');
-    const decodedDoc = parseXml(await inflateDiagram(payload));
+    const decodedDoc = parseXml(await inflateDiagram(payload, inflateRaw));
     const decodedModel = decodedDoc.documentElement;
     if (decodedModel?.tagName !== 'mxGraphModel') {
       throw new Error('Unsupported drawio diagram page');
@@ -65,8 +70,8 @@ export function DrawioAddon({
     ['drawio'],
     'drawio',
     async (code, wrapper) => {
-      const modelXml = await graphModelXml(code);
-      const { Graph, ModelXmlSerializer } = await import('@maxgraph/core');
+      const { Graph, ModelXmlSerializer, inflateRaw } = await loadDrawio();
+      const modelXml = await graphModelXml(code, inflateRaw);
       if (!wrapper.isConnected) return;
 
       const container = document.createElement('div');

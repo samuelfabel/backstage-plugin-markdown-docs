@@ -36,4 +36,10 @@ test('restores the source code for broken draw.io and LikeC4 blocks', async ({
   await expect(likec4Pre).toBeVisible();
   await expect(likec4Pre.locator('code')).toContainText("user = actor 'User'");
   await expect(page.locator('.markdown-docs-likec4')).toHaveCount(0);
+
+  const errors = page.locator('.markdown-docs-snippet-error');
+  await expect(errors).toHaveCount(2);
+  await expect(errors.first()).toContainText('Diagram file not included');
+  await expect(errors.first()).toContainText('diagrams/missing.drawio');
+  await expect(errors.last()).toContainText('diagrams/missing.likec4');
 });

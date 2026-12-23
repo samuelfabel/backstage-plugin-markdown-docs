@@ -34,6 +34,9 @@ test('includes source files as highlighted code and shows snippet errors', async
   await expect(
     page.getByRole('heading', { name: 'Setup', exact: true }),
   ).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: 'Included section', exact: true }),
+  ).toBeVisible();
 
   const errors = page.locator('.markdown-docs-snippet-error');
   await expect(errors).toHaveCount(2);

@@ -1467,6 +1467,19 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@backstage/catalog-model@npm:^1.10.4":
+  version: 1.10.4
+  resolution: "@backstage/catalog-model@npm:1.10.4"
+  dependencies:
+    "@backstage/errors": "npm:^1.4.1"
+    "@backstage/types": "npm:^1.2.3"
+    "@cfworker/json-schema": "npm:^4.1.7"
+    lodash: "npm:^4.17.21"
+    zod: "npm:^4.0.0"
+  checksum: 10c0/57c87642b10f83944162f6ec62d415dea641837f9fd2073b43545ef098ec62b042f527677ac8040ed9820d88ef20e033e63438e687de4b9c7967b22a9e6b3b51
+  languageName: node
+  linkType: hard
+
 "@backstage/cli-common@npm:^0.3.3":
   version: 0.3.3
   resolution: "@backstage/cli-common@npm:0.3.3"
@@ -1998,6 +2011,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@backstage/config@npm:^1.3.12":
+  version: 1.3.12
+  resolution: "@backstage/config@npm:1.3.12"
+  dependencies:
+    "@backstage/errors": "npm:^1.4.1"
+    "@backstage/types": "npm:^1.2.3"
+    ms: "npm:^2.1.3"
+  checksum: 10c0/66bd0908efd5c6c0d9bd0d31b5355ae41d1ce358a79ab24d59561329ecf5d5bc75edfd6cebb21251b5830f48b167dbe92c30434a4e3db994de99aa7f7700e953
+  languageName: node
+  linkType: hard
+
 "@backstage/connections@npm:^0.4.2":
   version: 0.4.2
   resolution: "@backstage/connections@npm:0.4.2"
@@ -2174,6 +2198,16 @@ __metadata:
     "@backstage/types": "npm:^1.2.2"
     serialize-error: "npm:^8.0.1"
   checksum: 10c0/568be2394d8b2e8ec9a841ece93093b4c97f2d21d01fd579bf4ed15e1159a0313789d6351d5882f1512425da43ae880a23b0f2b2a4a004d6280476134ca8f881
+  languageName: node
+  linkType: hard
+
+"@backstage/errors@npm:^1.4.1":
+  version: 1.4.1
+  resolution: "@backstage/errors@npm:1.4.1"
+  dependencies:
+    "@backstage/types": "npm:^1.2.3"
+    serialize-error: "npm:^8.0.1"
+  checksum: 10c0/67c8e3d8a0ed33e08e9c2d3fa30dcefcc958feb0d5041e455ffc6c88fcac1f23feede29ce0ba88283837d323514325cb3a0d27906e535d4a18abdaf80ff6376b
   languageName: node
   linkType: hard
 
@@ -2767,6 +2801,17 @@ __metadata:
     zod: "npm:^3.25.76 || ^4.0.0"
     zod-validation-error: "npm:^5.0.0"
   checksum: 10c0/f18dc1efcad7ad72de285dd90d698d97bb1d623bcea40722ec0d193b6549957188dd440c437790b5bd82fa6ded8c839d8cce5dbec424b3bac54ff3598ab83dbb
+  languageName: node
+  linkType: hard
+
+"@backstage/plugin-catalog-common@npm:^1.0.0":
+  version: 1.2.3
+  resolution: "@backstage/plugin-catalog-common@npm:1.2.3"
+  dependencies:
+    "@backstage/catalog-model": "npm:^1.10.4"
+    "@backstage/plugin-permission-common": "npm:^0.9.14"
+    "@backstage/plugin-search-common": "npm:^1.2.28"
+  checksum: 10c0/be67da58fdbf99301f85f83ff49a2a57f3d073279fa5a0a14c8dce353c2c35e30d979f20055d3fd488375c8d512b06302d2b97c6330ef67bb7520116eae51d62
   languageName: node
   linkType: hard
 
@@ -3379,6 +3424,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@backstage/plugin-permission-common@npm:^0.9.14":
+  version: 0.9.14
+  resolution: "@backstage/plugin-permission-common@npm:0.9.14"
+  dependencies:
+    "@backstage/config": "npm:^1.3.12"
+    "@backstage/errors": "npm:^1.4.1"
+    "@backstage/types": "npm:^1.2.3"
+    cross-fetch: "npm:^4.0.0"
+    zod: "npm:^3.25.76 || ^4.0.0"
+    zod-to-json-schema: "npm:^3.25.1"
+  checksum: 10c0/118bdc6c206d0077cf2303652457bd8b47f79e58ef5a4b83883b42d95bc2d299530e4d73b1371c71d1aa9b885aeb406382f389f1ce5f8c64a1cd361e4274cf24
+  languageName: node
+  linkType: hard
+
 "@backstage/plugin-permission-node@npm:^0.11.5, @backstage/plugin-permission-node@npm:^0.11.6":
   version: 0.11.6
   resolution: "@backstage/plugin-permission-node@npm:0.11.6"
@@ -3793,6 +3852,16 @@ __metadata:
     "@backstage/plugin-permission-common": "npm:^0.9.13"
     "@backstage/types": "npm:^1.2.2"
   checksum: 10c0/b4372fe21bb22684105ae301acc68c9fda5890de6506a0d2849bba039c98363a039e50ec23134c938c6e2e27aa3d2645d68f773145fd89706edd883e90568f70
+  languageName: node
+  linkType: hard
+
+"@backstage/plugin-search-common@npm:^1.2.28":
+  version: 1.2.28
+  resolution: "@backstage/plugin-search-common@npm:1.2.28"
+  dependencies:
+    "@backstage/plugin-permission-common": "npm:^0.9.14"
+    "@backstage/types": "npm:^1.2.3"
+  checksum: 10c0/7f17df1fd934e38eccaa076c7d3ac9cb0ed5f00a9729b5396c2307531d47e577f6d137293c72e326921b9ab218a0a0474cdb0af5b070f91274b8f2126fddf899
   languageName: node
   linkType: hard
 
@@ -4229,6 +4298,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@backstage/types@npm:^1.2.3":
+  version: 1.2.3
+  resolution: "@backstage/types@npm:1.2.3"
+  checksum: 10c0/403a527753d8c1ac6e7b9b7633ef225e2cf4cdcc27b08565f6c3d83c6365cb8282b1bf2cbf8e64e4c4a1c6ec8e8c39bcf33fe00a0c81272a39735e52abce8e23
+  languageName: node
+  linkType: hard
+
 "@backstage/ui@npm:^0.20.0":
   version: 0.20.0
   resolution: "@backstage/ui@npm:0.20.0"
@@ -4305,6 +4381,13 @@ __metadata:
   version: 4.1.8
   resolution: "@cfworker/json-schema@npm:4.1.8"
   checksum: 10c0/315cbdee20a7ef505d1e37a5e51c166e39f014f8b61c43c962dbd95c24ea182ddce84268b62ad1bfcee0cfebb8855128b3d2a576ffb5731d6b2982d874ff33e9
+  languageName: node
+  linkType: hard
+
+"@cfworker/json-schema@npm:^4.1.7":
+  version: 4.1.9
+  resolution: "@cfworker/json-schema@npm:4.1.9"
+  checksum: 10c0/8fe234e863f19c839b6add6e627f3b090f1289edbd736e0e1db7238968896aaf2d9d34eef588d252ea8777434ec04434f405d798f657e15185a187e2bb636043
   languageName: node
   linkType: hard
 
@@ -7626,6 +7709,17 @@ __metadata:
   dependencies:
     semver: "npm:^7.3.5"
   checksum: 10c0/c37a5b4842bfdece3d14dfdb054f73fe15ed2d3da61b34ff76629fb5b1731647c49166fd2a8bf8b56fcfa51200382385ea8909a3cbecdad612310c114d3f6c99
+  languageName: node
+  linkType: hard
+
+"@observablehq/plot@npm:^0.6.19":
+  version: 0.6.19
+  resolution: "@observablehq/plot@npm:0.6.19"
+  dependencies:
+    d3: "npm:^7.9.2"
+    interval-tree-1d: "npm:^1.0.4"
+    isoformat: "npm:^0.2.1"
+  checksum: 10c0/d37a6f2f34efd2a24ff276cbd74f5a9a73b7e357eadca8f1f3eaa72915923e98717072d53500ffa926fce042e9829f4cceb8147c104639d709e24d4182b796dc
   languageName: node
   linkType: hard
 
@@ -13139,6 +13233,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@xmldom/xmldom@npm:^0.9.12":
+  version: 0.9.12
+  resolution: "@xmldom/xmldom@npm:0.9.12"
+  checksum: 10c0/0a9ef38e203213717dde8d16c62743c26c37eb4195aeb4f286550a0aec2145c063a6c3633f253c29f75202f922d7c961d1acaad4dd93e5db1ef05c813354d178
+  languageName: node
+  linkType: hard
+
 "@xobotyi/scrollbar-width@npm:^1.9.5":
   version: 1.9.5
   resolution: "@xobotyi/scrollbar-width@npm:1.9.5"
@@ -13769,24 +13870,29 @@ __metadata:
     "@backstage/ui": "npm:^0.20.0"
     "@d2lang/d2": "npm:^0.4.0"
     "@dbml/core": "npm:^13.1.1"
+    "@likec4/diagram": "npm:1.55.0"
+    "@likec4/language-services": "npm:1.55.0"
     "@markmap/parse": "npm:^1.1.2"
     "@markmap/view": "npm:^1.1.2"
     "@material-ui/core": "npm:^4.12.2"
     "@material-ui/icons": "npm:^4.9.1"
+    "@maxgraph/core": "npm:^0.25.3"
     "@mdx-js/mdx": "npm:^3.1.1"
+    "@observablehq/plot": "npm:^0.6.19"
     "@playwright/test": "npm:^1.32.3"
     "@testing-library/dom": "npm:^9.0.0"
     "@testing-library/jest-dom": "npm:^6.0.0"
     "@testing-library/react": "npm:^14.0.0"
     "@testing-library/user-event": "npm:^14.0.0"
+    "@types/pako": "npm:^2.0.3"
     "@types/react-dom": "npm:*"
     "@viz-js/viz": "npm:^3.32.0"
     backstage-plugin-markdown-docs: "workspace:*"
-    backstage-plugin-markdown-docs-drawio: "workspace:*"
-    backstage-plugin-markdown-docs-likec4: "workspace:*"
     cross-env: "npm:^7.0.0"
     katex: "npm:^0.19.1"
+    mathjax-full: "npm:^3.2.2"
     mermaid: "npm:^12.4.1"
+    pako: "npm:^2.1.0"
     plantuml-encoder: "npm:^1.4.0"
     react: "npm:^18.0.2"
     react-dom: "npm:^18.0.2"
@@ -14413,6 +14519,7 @@ __metadata:
     app: "link:../app"
     backstage-plugin-markdown-docs-backend: "workspace:*"
     better-sqlite3: "npm:^12.0.0"
+    express: "npm:^4.18.0"
     node-gyp: "npm:^10.0.0"
     pg: "npm:^8.11.3"
   languageName: unknown
@@ -14430,42 +14537,12 @@ __metadata:
   resolution: "backstage-plugin-markdown-docs-backend@workspace:plugins/markdown-docs-backend"
   dependencies:
     "@backstage/backend-plugin-api": "npm:^1.0.0"
+    "@backstage/plugin-catalog-common": "npm:^1.0.0"
     "@backstage/plugin-catalog-node": "npm:^2.0.0"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
     "@types/express": "npm:^4.17.0"
     "@types/node": "npm:^20.0.0"
     express: "npm:^4.18.0"
-    typescript: "npm:^5.0.0"
-  languageName: unknown
-  linkType: soft
-
-"backstage-plugin-markdown-docs-drawio@workspace:*, backstage-plugin-markdown-docs-drawio@workspace:plugins/markdown-docs-drawio":
-  version: 0.0.0-use.local
-  resolution: "backstage-plugin-markdown-docs-drawio@workspace:plugins/markdown-docs-drawio"
-  dependencies:
-    "@backstage/frontend-plugin-api": "npm:^1.0.0"
-    "@maxgraph/core": "npm:^0.25.3"
-    "@types/pako": "npm:^2.0.3"
-    "@types/react": "npm:^18.3.32"
-    backstage-plugin-markdown-docs: "workspace:*"
-    pako: "npm:^2.1.0"
-    react: "npm:^18.0.0"
-    react-dom: "npm:^18.0.0"
-    typescript: "npm:^5.0.0"
-  languageName: unknown
-  linkType: soft
-
-"backstage-plugin-markdown-docs-likec4@workspace:*, backstage-plugin-markdown-docs-likec4@workspace:plugins/markdown-docs-likec4":
-  version: 0.0.0-use.local
-  resolution: "backstage-plugin-markdown-docs-likec4@workspace:plugins/markdown-docs-likec4"
-  dependencies:
-    "@backstage/frontend-plugin-api": "npm:^1.0.0"
-    "@likec4/diagram": "npm:1.55.0"
-    "@likec4/language-services": "npm:1.55.0"
-    "@types/react": "npm:^18.3.32"
-    "@types/react-dom": "npm:^18.3.7"
-    backstage-plugin-markdown-docs: "workspace:*"
-    react: "npm:^18.0.0"
-    react-dom: "npm:^18.0.0"
     typescript: "npm:^5.0.0"
   languageName: unknown
   linkType: soft
@@ -14479,16 +14556,23 @@ __metadata:
     "@backstage/plugin-catalog-react": "npm:^4.0.0"
     "@d2lang/d2": "npm:^0.4.0"
     "@dbml/core": "npm:^13.1.1"
+    "@likec4/diagram": "npm:1.55.0"
+    "@likec4/language-services": "npm:1.55.0"
     "@markmap/parse": "npm:^1.1.2"
     "@markmap/view": "npm:^1.1.2"
     "@material-ui/core": "npm:^4.12.2"
     "@material-ui/icons": "npm:^4.9.1"
+    "@maxgraph/core": "npm:^0.25.3"
     "@mdx-js/mdx": "npm:^3.1.1"
+    "@observablehq/plot": "npm:^0.6.19"
+    "@types/pako": "npm:^2.0.3"
     "@types/react": "npm:^18.3.32"
     "@types/react-dom": "npm:^18.3.7"
     "@viz-js/viz": "npm:^3.32.0"
     katex: "npm:^0.19.1"
+    mathjax-full: "npm:^3.2.2"
     mermaid: "npm:^12.4.1"
+    pako: "npm:^2.1.0"
     plantuml-encoder: "npm:^1.4.0"
     react: "npm:^18.0.0"
     react-dom: "npm:^18.0.0"
@@ -14506,12 +14590,18 @@ __metadata:
   peerDependencies:
     "@d2lang/d2": ^0.4.0
     "@dbml/core": ^13.1.1
+    "@likec4/diagram": 1.55.0
+    "@likec4/language-services": 1.55.0
     "@markmap/parse": ^1.1.2
     "@markmap/view": ^1.1.2
+    "@maxgraph/core": ^0.25.3
     "@mdx-js/mdx": ^3.1.1
+    "@observablehq/plot": ^0.6.19
     "@viz-js/viz": ^3.32.0
     katex: ^0.19.1
+    mathjax-full: ^3.2.2
     mermaid: ^12.4.1
+    pako: ^2.1.0
     plantuml-encoder: ^1.4.0
     react: ^18.0.0
     react-dom: ^18.0.0
@@ -14523,17 +14613,29 @@ __metadata:
       optional: true
     "@dbml/core":
       optional: true
+    "@likec4/diagram":
+      optional: true
+    "@likec4/language-services":
+      optional: true
     "@markmap/parse":
       optional: true
     "@markmap/view":
       optional: true
+    "@maxgraph/core":
+      optional: true
     "@mdx-js/mdx":
+      optional: true
+    "@observablehq/plot":
       optional: true
     "@viz-js/viz":
       optional: true
     katex:
       optional: true
+    mathjax-full:
+      optional: true
     mermaid:
+      optional: true
+    pako:
       optional: true
     plantuml-encoder:
       optional: true
@@ -14765,6 +14867,13 @@ __metadata:
   version: 2.3.0
   resolution: "binary-extensions@npm:2.3.0"
   checksum: 10c0/75a59cafc10fb12a11d510e77110c6c7ae3f4ca22463d52487709ca7f18f69d886aa387557cc9864fbdb10153d0bdb4caacabf11541f55e89ed6e18d12ece2b5
+  languageName: node
+  linkType: hard
+
+"binary-search-bounds@npm:^2.0.0":
+  version: 2.0.5
+  resolution: "binary-search-bounds@npm:2.0.5"
+  checksum: 10c0/d433db5fba086d1585e268c0b0b7ae6ec359df60b9135112d1fd4dcf2f8a8820caab7e2523bbbca0a9cae0725486f67a6663a87b5637f0e58f4201985e6e5b0b
   languageName: node
   linkType: hard
 
@@ -15888,6 +15997,13 @@ __metadata:
   version: 11.1.0
   resolution: "commander@npm:11.1.0"
   checksum: 10c0/13cc6ac875e48780250f723fb81c1c1178d35c5decb1abb1b628b3177af08a8554e76b2c0f29de72d69eef7c864d12613272a71fabef8047922bc622ab75a179
+  languageName: node
+  linkType: hard
+
+"commander@npm:13.1.0":
+  version: 13.1.0
+  resolution: "commander@npm:13.1.0"
+  checksum: 10c0/7b8c5544bba704fbe84b7cab2e043df8586d5c114a4c5b607f83ae5060708940ed0b5bd5838cf8ce27539cde265c1cbd59ce3c8c6b017ed3eec8943e3a415164
   languageName: node
   linkType: hard
 
@@ -17093,7 +17209,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"d3@npm:^7.9.0":
+"d3@npm:^7.9.0, d3@npm:^7.9.2":
   version: 7.9.2
   resolution: "d3@npm:7.9.2"
   dependencies:
@@ -21548,6 +21664,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"interval-tree-1d@npm:^1.0.4":
+  version: 1.0.4
+  resolution: "interval-tree-1d@npm:1.0.4"
+  dependencies:
+    binary-search-bounds: "npm:^2.0.0"
+  checksum: 10c0/914c1a08c6fb99edf5292c47350d18200b61c549b02cb9d6ab4790d099f10c1044fb6df5cfb99cb4086410f412c078b236b747b3420aafd035c3fe5f00893ebf
+  languageName: node
+  linkType: hard
+
 "invariant@npm:^2.2.2":
   version: 2.2.4
   resolution: "invariant@npm:2.2.4"
@@ -22225,6 +22350,13 @@ __metadata:
   version: 3.0.1
   resolution: "isobject@npm:3.0.1"
   checksum: 10c0/03344f5064a82f099a0cd1a8a407f4c0d20b7b8485e8e816c39f249e9416b06c322e8dec5b842b6bb8a06de0af9cb48e7bc1b5352f0fadc2f0abac033db3d4db
+  languageName: node
+  linkType: hard
+
+"isoformat@npm:^0.2.1":
+  version: 0.2.1
+  resolution: "isoformat@npm:0.2.1"
+  checksum: 10c0/ee54060f464ae9e69574e23010e3b0725dd646337ca75ac1234bf9a2b7f4f4618028884ce872ab2cd7beea2739addbfbaed1ebd294225cc7aafb31eb84bf6163
   languageName: node
   linkType: hard
 
@@ -24233,6 +24365,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"mathjax-full@npm:^3.2.2":
+  version: 3.2.2
+  resolution: "mathjax-full@npm:3.2.2"
+  dependencies:
+    esm: "npm:^3.2.25"
+    mhchemparser: "npm:^4.1.0"
+    mj-context-menu: "npm:^0.6.1"
+    speech-rule-engine: "npm:^4.0.6"
+  checksum: 10c0/48f55747bd91aa6bba905bab8654045e4d654a0a65869b1d446e25a89284ef37dc722c6c4a585e7fc14c5f87bb6954291f066e08e5a8245bb5ff0c4f4c54c8d4
+  languageName: node
+  linkType: hard
+
 "md5.js@npm:^1.3.4":
   version: 1.3.5
   resolution: "md5.js@npm:1.3.5"
@@ -24812,6 +24956,13 @@ __metadata:
   version: 1.1.2
   resolution: "methods@npm:1.1.2"
   checksum: 10c0/bdf7cc72ff0a33e3eede03708c08983c4d7a173f91348b4b1e4f47d4cdbf734433ad971e7d1e8c77247d9e5cd8adb81ea4c67b0a2db526b758b2233d7814b8b2
+  languageName: node
+  linkType: hard
+
+"mhchemparser@npm:^4.1.0":
+  version: 4.2.1
+  resolution: "mhchemparser@npm:4.2.1"
+  checksum: 10c0/5afe8b5ed918fda71a17875227050fd7e8e706305df28bd0beb5a7cd07886a393d041317e3c4b9105fc518ab75065b65886b2574cbd8dec49520de04d119e64a
   languageName: node
   linkType: hard
 
@@ -25939,6 +26090,13 @@ __metadata:
   dependencies:
     minipass: "npm:^7.1.2"
   checksum: 10c0/5aad75ab0090b8266069c9aabe582c021ae53eb33c6c691054a13a45db3b4f91a7fb1bd79151e6b4e9e9a86727b522527c0a06ec7d45206b745d54cd3097bcec
+  languageName: node
+  linkType: hard
+
+"mj-context-menu@npm:^0.6.1":
+  version: 0.6.1
+  resolution: "mj-context-menu@npm:0.6.1"
+  checksum: 10c0/2bf3564bb5cbd3915e14417e8df4a4e3013f1e281d431ee1e88976ae6529cc88e6eea7d9b3e217d1d79666f89070c3e1a193383ba9c7bf82d63075e616664ce9
   languageName: node
   linkType: hard
 
@@ -31473,6 +31631,19 @@ __metadata:
   languageName: node
   linkType: hard
 
+"speech-rule-engine@npm:^4.0.6":
+  version: 4.1.6
+  resolution: "speech-rule-engine@npm:4.1.6"
+  dependencies:
+    "@xmldom/xmldom": "npm:^0.9.12"
+    commander: "npm:13.1.0"
+    wicked-good-xpath: "npm:1.3.0"
+  bin:
+    sre: bin/sre
+  checksum: 10c0/e6e6c5ee25dcf94f8585339442daa2dbd365f0bd3ce0835ee863a76ac7974a7e232c7c8b131c3d95632ecbdc756288b28476aef02165f6fe6e6d737a819893aa
+  languageName: node
+  linkType: hard
+
 "split-ca@npm:^1.0.1":
   version: 1.0.1
   resolution: "split-ca@npm:1.0.1"
@@ -34971,6 +35142,13 @@ __metadata:
   bin:
     node-which: bin/which.js
   checksum: 10c0/ca0b54f198f78bbc4b7c02e34bda8d335cb352e0adb4cbca1c37b1a957af3a879a82c4c27ca6525bc942f548d8b64f816ef6528360af9f3de55ffb9b979b620d
+  languageName: node
+  linkType: hard
+
+"wicked-good-xpath@npm:1.3.0":
+  version: 1.3.0
+  resolution: "wicked-good-xpath@npm:1.3.0"
+  checksum: 10c0/6837e1027e75e2ad7fe0620d11def4c42235cbe6c649727258973d7d77c2c5066a5376595e0283d3ba8e2fa22deb3cfe7358db5a02a938bde273b55b9ac57832
   languageName: node
   linkType: hard
 

@@ -21,6 +21,11 @@ import { DiffTerminalAddon } from './addons/DiffTerminalAddon';
 import { ChemistryMatrixAddon } from './addons/ChemistryMatrixAddon';
 import { TheoremProofAlgorithmAddon } from './addons/TheoremProofAlgorithmAddon';
 import { AdditionalDiagramsAddon } from './addons/AdditionalDiagramsAddon';
+import { StructurizrAddon } from './addons/StructurizrAddon';
+import { PlotAddon } from './addons/PlotAddon';
+import { DrawioAddon } from './addons/DrawioAddon';
+import { LikeC4Addon } from './addons/LikeC4Addon';
+import { MathJaxAddon } from './addons/MathJaxAddon';
 
 const markdownDocsContent = EntityContentBlueprint.make({
   name: 'markdown-docs',
@@ -137,6 +142,35 @@ const additionalDiagramsAddon = AddonBlueprint.make({
   },
 });
 
+const structurizrAddon = AddonBlueprint.make({
+  name: 'structurizr',
+  params: {
+    name: 'Structurizr',
+    location: 'Content',
+    component: StructurizrAddon,
+  },
+});
+
+const plotAddon = AddonBlueprint.make({
+  name: 'plot',
+  params: { name: 'Plot', location: 'Content', component: PlotAddon },
+});
+
+const drawioAddon = AddonBlueprint.make({
+  name: 'drawio',
+  params: { name: 'Drawio', location: 'Content', component: DrawioAddon },
+});
+
+const likec4Addon = AddonBlueprint.make({
+  name: 'likec4',
+  params: { name: 'LikeC4', location: 'Content', component: LikeC4Addon },
+});
+
+const mathjaxAddon = AddonBlueprint.make({
+  name: 'mathjax',
+  params: { name: 'MathJax', location: 'Content', component: MathJaxAddon },
+});
+
 const plugin = createFrontendPlugin({
   pluginId: 'markdown-docs',
   extensions: [
@@ -159,6 +193,11 @@ const plugin = createFrontendPlugin({
     chemistryMatrixAddon as any,
     theoremProofAlgorithmAddon as any,
     additionalDiagramsAddon as any,
+    structurizrAddon as any,
+    plotAddon as any,
+    drawioAddon as any,
+    likec4Addon as any,
+    mathjaxAddon as any,
   ],
 });
 

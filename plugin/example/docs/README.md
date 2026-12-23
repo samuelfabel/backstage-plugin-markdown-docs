@@ -135,50 +135,16 @@ digraph G {
 
 ## draw.io
 
-```drawio
-<mxfile>
-  <diagram id="demo" name="Demo">
-    <mxGraphModel>
-      <root>
-        <mxCell id="0" />
-        <mxCell id="1" parent="0" />
-        <mxCell id="docs" value="Docs folder" style="rounded=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="40" y="40" width="130" height="50" as="geometry" />
-        </mxCell>
-        <mxCell id="app" value="Backstage" style="rounded=1;whiteSpace=wrap;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
-          <mxGeometry x="250" y="40" width="140" height="50" as="geometry" />
-        </mxCell>
-        <mxCell id="edge" value="renders" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="docs" target="app">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-      </root>
-    </mxGraphModel>
-  </diagram>
-</mxfile>
+The block points to a draw.io file in the documentation folder:
+
+```drawio file="diagrams/architecture.drawio"
 ```
 
 ## LikeC4
 
-```likec4
-specification {
-  element actor
-  element system
-  element component
-}
+The block points to a LikeC4 file in the documentation folder:
 
-model {
-  user = actor 'User'
-  docs = system 'Docs' {
-    plugin = component 'markdown-docs'
-  }
-  user -> plugin 'opens the Documentation tab'
-}
-
-views {
-  view index {
-    include *
-  }
-}
+```likec4 file="diagrams/architecture.likec4"
 ```
 
 ## Markmap
@@ -253,6 +219,70 @@ Include a file from the documentation source as highlighted code:
 
 --8<-- "snippet-example.ts"
 
+## Block directives
+
+/// tab | First tab
+Content from the first tab.
+///
+
+/// tab | Second tab
+Content from the **second** tab.
+///
+
+/// html | div.demo-box [ title = "Demo box" ]
+Markdown works inside **HTML blocks**.
+///
+
+| Addon | Status |
+| ----- | ------ |
+| Mermaid | Ready |
+
+/// caption
+Addon status table
+///
+
+## Cards, badges, buttons, and checklists
+
+/// card | Documentation card
+Card body with **Markdown** and a badge [!badge New].
+///
+
+/// card | Checklist card
+- [ ] First task
+- [x] Second task
+///
+
+[!badge Stable]{.success} [!badge Warning]{.warning} [!badge Error]{.danger}
+
+[Docs button](https://backstage.io/docs){.md-button}
+
+[!button--primary Primary button](https://backstage.io/docs)
+
+- [ ] Clickable task
+- [x] Done task
+
+## Citations, cross references, ruby, and direction {: #citations}
+
+A citation appears here [@doe2020] and another one [@smith2021, p. 42].
+
+See [#citations] for this section.
+
+Phonetic ruby: [漢字]{ruby=かんじ}.
+
+Right-to-left text: [مرحبا]{dir=rtl}.
+
+هذا نص عربي.
+
+/// bibliography | References
+[@doe2020]: Doe, J. *Markdown Notes*. 2020.
+[@smith2021]: Smith, A. *Docs Guide*. 2021.
+///
+
+/// endnotes | Endnotes
+///
+
+A paragraph after the endnotes marker.
+
 ## Markdown syntax extensions
 
 Inline: ==highlight==, x^2^, H~2~O, ^^inserted^^, ++ctrl+alt+del++, ||spoiler||, and a [[setup|wiki link]].
@@ -269,6 +299,125 @@ Term
 \*[HTML]: Hyper Text Markup Language
 
 [TOC]
+
+## Extended Markdown syntax
+
+Smart symbols: 1st, 2nd, 1/2, 3/4, and c/o Ada.
+
+Repository links: acme/docs#12 and acme/docs!7, mentions @octocat and @octocat/docs.
+
+Escaped text: \W\e\ \c\a\n\ \e\s\c\a\p\e\ and \*not italic\*.
+
+Better emphasis: *I'm italic. **I'm bold and italic.** I'm also italic.*
+
+<div class="markdown-docs-md-html" markdown="1">
+HTML block with **Markdown** and *emphasis*.
+</div>
+
+<p markdown="1">Inline *Markdown* in HTML.</p>
+
+<div markdown="span"># *Not* a header</div>
+
+Line one
+Line two
+
+a. Alpha one
+b. Alpha two
+
+Roman list:
+
+i. Roman one
+ii. Roman two
+
+## MathJax
+
+Full TeX with MathJax, including AMS environments:
+
+```mathjax
+\begin{align}
+a^2 + b^2 &= c^2 \\
+\int_0^1 x^2 \, dx &= \frac{1}{3}
+\end{align}
+```
+
+## Math and diagrams without an addon
+
+MathML inline: <math><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow></math> stays native.
+
+MathML block:
+
+```mathml
+<math display="block"><mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mn>2</mn></mfrac></math>
+```
+
+AsciiMath block:
+
+```asciimath
+sqrt(x^2 + y^2)
+```
+
+TeX delimiters: \(a^2 + b^2 = c^2\) and display:
+
+\[
+\frac{a}{b}
+\]
+
+Kroki graph:
+
+```kroki-graphviz
+digraph G {
+  a -> b;
+}
+```
+
+## Structurizr
+
+```structurizr
+workspace {
+  model {
+    user = person "User" "Reads documentation"
+    docs = softwareSystem "markdown-docs" "Markdown viewer" {
+      plugin = container "Frontend plugin" "Renders Markdown"
+      backend = container "Backend plugin" "Loads files"
+    }
+    user -> plugin "opens Documentation tab"
+    plugin -> backend "requests content" "HTTPS"
+  }
+  views {
+    systemContext docs context "System context" {
+      include *
+      autoLayout
+    }
+    container docs containers "Container view" {
+      include *
+      autoLayout
+    }
+  }
+}
+```
+
+## Observable Plot
+
+```plot
+{
+  "title": "Docs by team",
+  "width": 420,
+  "height": 240,
+  "x": { "label": "Team" },
+  "y": { "label": "Docs", "grid": true },
+  "data": {
+    "teams": [
+      { "team": "Alpha", "docs": 4 },
+      { "team": "Beta", "docs": 7 },
+      { "team": "Gamma", "docs": 5 }
+    ]
+  },
+  "marks": [
+    { "mark": "barY", "data": "teams", "x": "team", "y": "docs", "fill": "team" },
+    { "mark": "ruleY", "data": [0] }
+  ]
+}
+```
 
 ## Footnotes
 

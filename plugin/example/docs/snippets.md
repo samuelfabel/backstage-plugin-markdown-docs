@@ -20,6 +20,10 @@ Include a Markdown file. It stays as code and is not expanded again:
 
 --8<-- "setup.md"
 
+Transclude a Markdown file as rendered Markdown:
+
+--8<-- "included-section.md" | markdown
+
 A missing file shows an error:
 
 --8<-- "missing-file.ts"

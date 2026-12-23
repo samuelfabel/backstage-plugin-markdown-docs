@@ -28,14 +28,21 @@
   "devDependencies": {
     "@d2lang/d2": "^0.4.0",
     "@dbml/core": "^13.1.1",
+    "@likec4/diagram": "1.55.0",
+    "@likec4/language-services": "1.55.0",
     "@markmap/parse": "^1.1.2",
     "@markmap/view": "^1.1.2",
+    "@maxgraph/core": "^0.25.3",
     "@mdx-js/mdx": "^3.1.1",
+    "@observablehq/plot": "^0.6.19",
+    "@types/pako": "^2.0.3",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
     "@viz-js/viz": "^3.32.0",
     "katex": "^0.19.1",
+    "mathjax-full": "^3.2.2",
     "mermaid": "^12.4.1",
+    "pako": "^2.1.0",
     "plantuml-encoder": "^1.4.0",
     "typescript": "^5.0.0",
     "vega": "^6.4.2",
@@ -45,12 +52,18 @@
   "peerDependencies": {
     "@d2lang/d2": "^0.4.0",
     "@dbml/core": "^13.1.1",
+    "@likec4/diagram": "1.55.0",
+    "@likec4/language-services": "1.55.0",
     "@markmap/parse": "^1.1.2",
     "@markmap/view": "^1.1.2",
+    "@maxgraph/core": "^0.25.3",
     "@mdx-js/mdx": "^3.1.1",
+    "@observablehq/plot": "^0.6.19",
     "@viz-js/viz": "^3.32.0",
     "katex": "^0.19.1",
+    "mathjax-full": "^3.2.2",
     "mermaid": "^12.4.1",
+    "pako": "^2.1.0",
     "plantuml-encoder": "^1.4.0",
     "react": "^18.0.0",
     "react-dom": "^18.0.0",
@@ -65,13 +78,25 @@
     "@dbml/core": {
       "optional": true
     },
+    "@likec4/diagram": {
+      "optional": true
+    },
+    "@likec4/language-services": {
+      "optional": true
+    },
     "@markmap/parse": {
       "optional": true
     },
     "@markmap/view": {
       "optional": true
     },
+    "@maxgraph/core": {
+      "optional": true
+    },
     "@mdx-js/mdx": {
+      "optional": true
+    },
+    "@observablehq/plot": {
       "optional": true
     },
     "@viz-js/viz": {
@@ -80,7 +105,13 @@
     "katex": {
       "optional": true
     },
+    "mathjax-full": {
+      "optional": true
+    },
     "mermaid": {
+      "optional": true
+    },
+    "pako": {
       "optional": true
     },
     "plantuml-encoder": {

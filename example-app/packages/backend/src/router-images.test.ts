@@ -72,4 +72,28 @@ describe('docs content images', () => {
     expect(res.headers.get('content-type')).toContain('text/markdown');
     expect(await res.text()).toBe('# Guide\n');
   });
+
+  it('transcludes Markdown and embeds local images from /content', async () => {
+    await fs.writeFile(
+      path.join(root, 'docs', 'partial.md'),
+      '## Partial\n\n![Logo](images/logo.png)\n',
+    );
+    await fs.writeFile(
+      path.join(root, 'docs', 'guide.md'),
+      '--8<-- "partial.md" | markdown | b64\n',
+    );
+
+    const res = await fetch(
+      `${baseUrl}/content?entityRef=component%3Adefault%2Fdemo&path=docs%2Fguide.md`,
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/markdown');
+    const text = await res.text();
+    expect(text).toContain('## Partial');
+    expect(text).toContain(
+      `![Logo](data:image/png;base64,${pngBytes.toString('base64')})`,
+    );
+    expect(text).not.toContain('```markdown');
+  });
 });

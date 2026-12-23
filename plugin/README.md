@@ -19,8 +19,6 @@ and renders them in the Backstage UI.
 
 - `frontend/` — Backstage frontend plugin (`pluginId: markdown-docs`).
 - `backend/` — Backstage backend plugin (`pluginId: markdown-docs`).
-- `addons/drawio/` — Optional draw.io addon package (`backstage-plugin-markdown-docs-drawio`).
-- `addons/likec4/` — Optional LikeC4 addon package (`backstage-plugin-markdown-docs-likec4`).
 
 ## Registration
 
@@ -88,6 +86,7 @@ Built-in addons:
 - `Mermaid` (Content) — renders fenced `mermaid` code blocks as diagrams. Needs `mermaid`.
 - `AdditionalDiagrams` (Content) — renders fenced `gantt`, `class`, `sequence` blocks as Gantt, class, and sequence diagrams with Mermaid. Needs `mermaid`.
 - `KaTeX` (Content) — renders fenced `math`, `katex`, `latex`, `tex` and inline `$...$` math. Needs `katex`.
+- `MathJax` (Content) — renders fenced `mathjax` blocks with the full MathJax TeX engine as SVG. Needs `mathjax-full`.
 - `ChemistryMatrix` (Content) — renders fenced `chem`, `chemistry`, `mhchem`, `matrix`, `matrices` blocks with KaTeX and `mhchem`. Needs `katex`.
 - `TheoremProofAlgorithm` (Content) — renders fenced `theorem`, `teorema`, `proof`, `prova`, `algorithm`, `algoritmo` blocks with KaTeX math. Needs `katex`.
 - `CodeLanguages` (Content) — highlights fenced `r`, `julia`, `jl`, `matlab` blocks and inline `#!lang` code. Needs no extra package.
@@ -96,6 +95,10 @@ Built-in addons:
 - `D2` (Content) — renders fenced `d2` blocks. Needs `@d2lang/d2`.
 - `Graphviz` (Content) — renders fenced `dot`, `graphviz` blocks. Needs `@viz-js/viz`.
 - `Vega` (Content) — renders fenced `vega`, `vega-lite` blocks. Needs `vega`, `vega-embed`, and `vega-lite`.
+- `Plot` (Content) — renders fenced `plot`, `observable-plot` blocks with Observable Plot. Needs `@observablehq/plot`.
+- `Structurizr` (Content) — renders fenced `structurizr` blocks as SVG diagrams. Needs no extra package.
+- `Drawio` (Content) — renders fenced `drawio` blocks in the browser with `@maxgraph/core`. It does not need a static draw.io viewer script. Accepts `file="path"` to read a file from the documentation source. Needs `@maxgraph/core` and `pako`.
+- `LikeC4` (Content) — parses, lays out, and renders fenced `likec4` blocks in the browser. It needs no LikeC4 CLI or build step. Accepts `file="path"` to read a file from the documentation source. Needs `@likec4/language-services` and `@likec4/diagram` 1.55.0.
 - `Admonitions` (Content) — renders `!!! type "Title"` and `> [!TYPE]` blocks. Needs no extra package.
 - `Markmap` (Content) — renders fenced `markmap` blocks as mind maps. Needs `@markmap/parse` and `@markmap/view`.
 - `DBML` (Content) — renders fenced `dbml` blocks as table cards and relations. Needs `@dbml/core`.
@@ -103,37 +106,24 @@ Built-in addons:
 - `CopyCode` (Content) — adds a copy button to code blocks. Needs no extra package.
 - `TextSize` (Settings) — adjusts the documentation font size. Needs no extra package.
 
-Two addons ship as separate packages so their renderers do not load for apps that do not use them:
-
-- `backstage-plugin-markdown-docs-drawio` — renders fenced `drawio` blocks in the browser with `@maxgraph/core`. It does not need a static draw.io viewer script.
-- `backstage-plugin-markdown-docs-likec4` — parses, lays out, and renders fenced `likec4` blocks in the browser. It needs no LikeC4 CLI or build step.
-
-Each package exports a frontend module that registers the addon. Add the modules to the `features` list of your app:
-
-```tsx
-import drawioAddonModule from 'backstage-plugin-markdown-docs-drawio';
-import likec4AddonModule from 'backstage-plugin-markdown-docs-likec4';
-
-export default createApp({
-  features: [
-    catalogPlugin,
-    markdownDocsPlugin,
-    drawioAddonModule,
-    likec4AddonModule,
-  ],
-});
-```
-
-See [Install the optional addon packages](../docs/how-to/install-in-backstage-app.md#install-the-optional-addon-packages) for the copy and dependency steps.
+draw.io and LikeC4 are built-in addons of the frontend plugin. Their renderer libraries are optional peer dependencies, so they only load when the docs use those blocks. Add `@maxgraph/core` and `pako` for draw.io, or `@likec4/language-services` and `@likec4/diagram` 1.55.0 for LikeC4, to `packages/app/package.json`.[README.md](../README.md) has the quick start.
 
 Footnotes (`[^1]` and `[^1]: text`) are part of GitHub Flavored Markdown and
 need no addon. Heading ids, table of contents, abbreviations, definition lists, underline,
 mark, insert, superscript, subscript, keyboard keys, spoilers, wiki links,
-attribute lists, critic markup, emoji shortcodes, smart symbols, progress bars,
-details blocks, and callout directives also work without an addon. Fenced code
+attribute lists, critic markup, emoji shortcodes, smart symbols (including
+ordinals and fractions), progress bars, content tabs, tab blocks, captions,
+HTML blocks, Markdown inside HTML elements, cards, badges, buttons, clickable
+task lists, citations and bibliography blocks, cross references, endnotes, ruby
+readings, text direction, magic links for repository references and mentions,
+escape all, better emphasis, newline to `<br>`, alphabetical and Roman fancy
+lists, details blocks, and callout directives also work without an addon. Native
+MathML, AsciiMath blocks, TeX math delimiters, Kroki diagram blocks, and Marp
+slides also work without an addon.
+Fenced code
 blocks are highlighted with a built-in highlighter, including titles, line
-numbers, highlighted lines, line wrap, `codehilite`/`linenums` classes, tilde
-fences, and inline `#!lang` highlighting. A code block followed by an ordered
+numbers, highlighted lines, line wrap, `fold` folding, `codehilite`/`linenums`
+classes, tilde fences, and inline `#!lang` highlighting. A code block followed by an ordered
 list can use `# (1)`, `// (1)`, `-- (1)`, `% (1)`, or `; (1)` markers for code
 annotations. Files from the documentation source
 can be included with `--8<-- "path"` on its own line. Append `:2:4` for a line
@@ -142,9 +132,12 @@ range, or `:name` for a section between
 directive to a highlighted code block before rendering. Relative paths resolve
 from the Markdown file, a leading `/` resolves from the source root, and path
 traversal, missing files, binary files, and files above 256 KB show an error
-box. See the
-[Markdown support reference](../docs/reference/markdown-support.md). Structurizr DSL has no browser renderer, so it needs the
-Structurizr CLI or server; this plugin shows those blocks as normal code.
+box. Add `| markdown` to transclude Markdown instead of a code block, with
+optional `| b64` to embed local images as data URIs and `| striphtml` to remove
+HTML comments and event attributes. See the
+[Markdown support reference](../docs/reference/markdown-support.md). Structurizr
+DSL blocks and Observable Plot charts render with the Structurizr and Plot
+addons.
 
 ### How rendering works
 

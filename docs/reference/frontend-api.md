@@ -103,10 +103,10 @@ Renders Markdown text to sanitized HTML with `remark` and `rehype`. It applies t
 
 Optional props:
 
-| Parameter   | Type     | Description                                                                 |
-| ----------- | -------- | --------------------------------------------------------------------------- |
-| `entityRef` | `string` | Entity reference used to build URLs for relative links and images.        |
-| `sourcePath`| `string` | Path of the current Markdown file, used to resolve relative URLs.         |
+| Parameter    | Type     | Description                                                        |
+| ------------ | -------- | ------------------------------------------------------------------ |
+| `entityRef`  | `string` | Entity reference used to build URLs for relative links and images. |
+| `sourcePath` | `string` | Path of the current Markdown file, used to resolve relative URLs.  |
 
 ## Built-in addon components
 
@@ -117,10 +117,15 @@ These components are registered by the plugin and are also exported for custom m
 - `CopyCodeAddon`
 - `TextSizeAddon`
 - `KaTeXAddon`
+- `MathJaxAddon`
 - `PlantUMLAddon`
+- `DrawioAddon`
+- `LikeC4Addon`
 - `D2Addon`
 - `GraphvizAddon`
 - `VegaAddon`
+- `PlotAddon`
+- `StructurizrAddon`
 - `AdmonitionsAddon`
 - `MarkmapAddon`
 - `DBMLAddon`

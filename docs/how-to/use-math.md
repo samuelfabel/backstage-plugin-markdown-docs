@@ -1,6 +1,6 @@
-# Add math with KaTeX
+# Add math with KaTeX and MathJax
 
-The KaTeX addon renders display math and inline math in Markdown pages. This guide shows how to install KaTeX, write both math forms, and handle errors.
+The KaTeX addon renders display math and inline math in Markdown pages. The MathJax addon renders `mathjax` blocks with the full MathJax TeX engine. This guide shows how to install both packages, write each math form, and handle errors.
 
 ## Install KaTeX
 
@@ -41,6 +41,39 @@ Inline math works too: $a^2 + b^2 = c^2$.
 Inline math runs inside paragraphs, list items, table cells, definition lists, and summary elements. It skips fenced code blocks and math that is already rendered.
 
 Inline math uses `throwOnError: false`. An invalid inline formula renders with KaTeX's error output instead of restoring the text.
+
+## Write full TeX with MathJax
+
+The MathJax addon renders a fenced `mathjax` block with the full MathJax TeX engine, including AMS environments and macros.
+
+### Install MathJax
+
+MathJax is an optional peer dependency. Add `mathjax-full` to `packages/app/package.json` in `dependencies`, then run `yarn install`:
+
+```json
+"mathjax-full": "^3.2.2"
+```
+
+You can also run:
+
+```sh
+yarn workspace app add mathjax-full
+```
+
+If `mathjax-full` is missing, the app still builds. The block keeps its source code visible and shows a notice with the install command. The browser console also logs a warning.
+
+### Write a mathjax block
+
+````markdown
+```mathjax
+\begin{align}
+a^2 + b^2 &= c^2 \\
+\int_0^1 x^2 \, dx &= \frac{1}{3}
+\end{align}
+```
+````
+
+The addon writes an SVG into the page. Use `mathjax` blocks when a formula needs MathJax TeX syntax that the built-in math support does not cover, such as the `align` environment. If the TeX input is invalid, the addon shows the source code again and logs `[markdown-docs] mathjax could not render a block`.
 
 ## Write chemical formulas and matrices
 
@@ -88,8 +121,8 @@ Compute $n!$ by multiplying $1, 2, \ldots, n$.
 
 1. Start `example-app` with `yarn start`.
 2. Open the `markdown-docs-demo` entity and select the **Documentation** tab.
-3. Open `README.md`. It has one display math block, a chemical formula block, a matrix block, theorem/proof/algorithm blocks, and inline math in the first paragraph.
-4. Open `broken.md`. The invalid math block must show its source code and log a warning.
+3. Open `README.md`. It has one display math block, a MathJax block, a chemical formula block, a matrix block, theorem/proof/algorithm blocks, and inline math in the first paragraph.
+4. Open `broken.md`. The invalid math and MathJax blocks must show their source code and log a warning.
 
 To test the missing-library path in this repository, run `yarn verify:optional-addons` in `example-app`. It removes `katex` from `node_modules`, checks the install notice, and restores the package.
 

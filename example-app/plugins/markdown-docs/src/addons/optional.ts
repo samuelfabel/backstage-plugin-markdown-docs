@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
 /**
  * Thrown when an addon renderer package is not installed.
@@ -73,3 +73,52 @@ export type MdxEvaluate = (
   code: string,
   options?: Record<string, unknown>,
 ) => { default: ComponentType };
+
+export type PlotApi = {
+  plot(options: Record<string, unknown>): Element | null;
+  [name: string]: unknown;
+};
+
+export type DrawioApi = {
+  Graph: new (container: HTMLElement) => {
+    setEnabled(enabled: boolean): void;
+    model: unknown;
+    getGraphBounds(): {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    };
+    destroy(): void;
+  };
+  ModelXmlSerializer: new (model: unknown) => {
+    import(xml: string): void;
+  };
+  inflateRaw: (bytes: Uint8Array, options: { to: 'string' }) => string;
+};
+
+export type LikeC4Model = {
+  views(): Iterable<{ id: string }>;
+};
+
+export type LikeC4Instance = {
+  hasErrors(): boolean;
+  getErrors(): Array<{ message?: string }>;
+  layoutedModel(): Promise<LikeC4Model>;
+  dispose(): Promise<void> | void;
+};
+
+export type LikeC4Api = {
+  fromSource(code: string): Promise<LikeC4Instance>;
+  diagram: {
+    LikeC4ModelProvider: ComponentType<{
+      likec4model: LikeC4Model;
+      children?: ReactNode;
+    }>;
+    LikeC4View: ComponentType<Record<string, unknown>>;
+  };
+};
+
+export type MathJaxApi = {
+  render(tex: string): string;
+};
