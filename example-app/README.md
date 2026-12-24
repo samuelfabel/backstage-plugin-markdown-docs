@@ -50,7 +50,7 @@ directly; run `yarn install` in `example-app` again only when a plugin
 
 The `postinstall` script points `plugin/node_modules` at
 `example-app/node_modules`, so TypeScript, Jest and the bundler find packages
-from the plugin source files. `yarn link:plugins` recreates the link.
+from the plugin source files.
 
 To check the optional addon libraries, run:
 

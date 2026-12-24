@@ -6,7 +6,6 @@
     "node": "^24.15.0 || ^26.13.0"
   },
   "scripts": {
-    "link:plugins": "node scripts/link-plugin-node-modules.mjs",
     "postinstall": "node scripts/link-plugin-node-modules.mjs",
     "start": "backstage-cli repo start",
     "build:backend": "yarn workspace backend build",

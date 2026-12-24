@@ -35,8 +35,7 @@ The app refers to `plugin/frontend` and `plugin/backend` in this repository with
 `portal:` dependencies. There are no copies inside `example-app`. Changes in
 `plugin/` apply to the app directly. Run `yarn install` in `example-app` again
 when a plugin `package.json` changes. The `postinstall` script then links the
-app's `node_modules` into `plugin/node_modules`. `yarn link:plugins` recreates
-the link.
+app's `node_modules` into `plugin/node_modules`.
 
 Open `http://localhost:3000`, then the component `markdown-docs-demo`, then the
 **Documentation** tab. To serve it through a proxy, add your own
