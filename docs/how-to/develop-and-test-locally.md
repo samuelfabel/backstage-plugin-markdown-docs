@@ -1,6 +1,6 @@
 # Develop and test the plugin locally
 
-This guide shows how to run the repository app, sync the plugin copies, and run the checks that the repository provides.
+This guide shows how to run the repository app and the checks that the repository provides.
 
 ## Before you start
 
@@ -24,40 +24,18 @@ The frontend runs on `http://localhost:3000`. The backend runs on `http://localh
 
 Open the app, select **Enter** to sign in as a guest, open the `markdown-docs-demo` component, and select the **Documentation** tab. The URL ends in `/markdown-docs`.
 
-## Sync the plugin copies
+## Plugin packages
 
-`example-app` runs copies of the plugin packages:
+The `example-app` refers to the plugin packages with `portal:` dependencies:
 
-| Repository package | App copy                                    |
-| ------------------ | ------------------------------------------- |
-| `plugin/frontend`  | `example-app/plugins/markdown-docs`         |
-| `plugin/backend`   | `example-app/plugins/markdown-docs-backend` |
+| Package in `plugin/` | Package name                             |
+| -------------------- | ---------------------------------------- |
+| `plugin/frontend`    | `backstage-plugin-markdown-docs`         |
+| `plugin/backend`     | `backstage-plugin-markdown-docs-backend` |
 
-Edit the packages in `plugin/`, not the copies. Then copy them into the app:
+There are no plugin copies inside `example-app`. Edit the packages in `plugin/` directly. Run `yarn install` in `example-app` again when a plugin `package.json` changes.
 
-```sh
-yarn sync:plugins
-```
-
-`yarn start`, `yarn tsc`, `yarn build:all`, `yarn build:backend`, `yarn build-image`, `yarn test`, `yarn test:all`, `yarn test:e2e`, `yarn lint`, and `yarn lint:all` run `yarn check:plugins` first. The check lists each difference and exits with code 1 when a copy is out of date.
-
-Run the check alone with:
-
-```sh
-yarn check:plugins
-```
-
-The check script has unit tests:
-
-```sh
-yarn test:checker
-```
-
-A pre-commit hook in `.githooks/pre-commit` runs the same check. Install it once with:
-
-```sh
-git config core.hooksPath .githooks
-```
+The `postinstall` script points `plugin/node_modules` at `example-app/node_modules`. The tools thus find packages from the plugin source files. `yarn link:plugins` recreates the link.
 
 ## Run the typecheck and tests
 
@@ -66,7 +44,7 @@ yarn tsc
 yarn test
 ```
 
-`yarn tsc` checks the app and the plugin copies. `yarn test` runs the Backstage test suite for the app.
+`yarn tsc` checks the app and the plugin packages. `yarn test` runs the Backstage test suite for the app.
 
 To run only the optional addon test:
 
@@ -123,7 +101,7 @@ The test checks that a math block shows the install notice while DBML, whose lib
 yarn build:all
 ```
 
-The build runs the plugin copy check first. To build only the backend:
+To build only the backend:
 
 ```sh
 yarn build:backend
@@ -131,7 +109,7 @@ yarn build:backend
 
 ## Change the PlantUML server
 
-PlantUML uses the public server by default. To use another server, edit `PLANTUML_SERVER` in `plugin/frontend/src/addons/PlantUMLAddon.tsx`, run `yarn sync:plugins`, and start the app again.
+PlantUML uses the public server by default. To use another server, edit `PLANTUML_SERVER` in `plugin/frontend/src/addons/PlantUMLAddon.tsx` and start the app again.
 
 ## Check the documentation links
 

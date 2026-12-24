@@ -21,14 +21,7 @@ yarn install
 yarn start
 ```
 
-The app starts the frontend on `http://localhost:3000` and the backend on `http://localhost:7007`. Wait until the frontend build reports success.
-
-If the app stops and says a plugin copy is out of date, sync the copies and start again:
-
-```sh
-yarn sync:plugins
-yarn start
-```
+The app starts the frontend on `http://localhost:3000` and the backend on `http://localhost:7007`. Wait until the frontend build reports success. The app uses the plugin packages in `plugin/` directly, so changes in `plugin/` need no copy step. Run `yarn install` again only when a plugin `package.json` changes.
 
 ## Open the demo documentation
 

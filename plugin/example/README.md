@@ -31,13 +31,12 @@ yarn install
 yarn start
 ```
 
-The app runs copies of `plugin/frontend` and `plugin/backend` in
-`example-app/plugins/`. A copy can go stale. `yarn start`, `yarn tsc`,
-`yarn build:all`, `yarn build:backend`, `yarn build-image`, `yarn test`,
-`yarn test:all`, `yarn test:e2e`, `yarn lint` and `yarn lint:all` stop with a
-list of the differences when a copy does not match this repo. Run `yarn sync:plugins` in
-`example-app` to copy the plugin again, then start the app.
-`yarn check:plugins` runs the check alone.
+The app refers to `plugin/frontend` and `plugin/backend` in this repository with
+`portal:` dependencies. There are no copies inside `example-app`. Changes in
+`plugin/` apply to the app directly. Run `yarn install` in `example-app` again
+when a plugin `package.json` changes. The `postinstall` script then links the
+app's `node_modules` into `plugin/node_modules`. `yarn link:plugins` recreates
+the link.
 
 Open `http://localhost:3000`, then the component `markdown-docs-demo`, then the
 **Documentation** tab. To serve it through a proxy, add your own

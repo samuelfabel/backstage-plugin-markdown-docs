@@ -6,23 +6,22 @@
     "node": "^24.15.0 || ^26.13.0"
   },
   "scripts": {
-    "start": "yarn check:plugins && backstage-cli repo start",
-    "build:backend": "yarn check:plugins && yarn workspace backend build",
-    "build:all": "yarn check:plugins && backstage-cli repo build --all",
-    "build-image": "yarn check:plugins && yarn workspace backend build-image",
-    "tsc": "yarn check:plugins && tsc",
+    "link:plugins": "node scripts/link-plugin-node-modules.mjs",
+    "postinstall": "node scripts/link-plugin-node-modules.mjs",
+    "start": "backstage-cli repo start",
+    "build:backend": "yarn workspace backend build",
+    "build:all": "backstage-cli repo build --all",
+    "build-image": "yarn workspace backend build-image",
+    "tsc": "tsc",
     "tsc:full": "tsc --skipLibCheck false --incremental false",
-    "check:plugins": "node scripts/check-plugin-sync.mjs",
-    "test:checker": "node --test scripts/check-plugin-sync.test.mjs",
     "verify:optional-addons": "node scripts/verify-optional-addons.mjs",
-    "sync:plugins": "node scripts/check-plugin-sync.mjs --fix",
     "clean": "backstage-cli repo clean",
-    "test": "yarn check:plugins && backstage-cli repo test",
-    "test:all": "yarn check:plugins && backstage-cli repo test --coverage",
-    "test:e2e": "yarn check:plugins && playwright test",
+    "test": "backstage-cli repo test",
+    "test:all": "backstage-cli repo test --coverage",
+    "test:e2e": "playwright test",
     "fix": "backstage-cli repo fix",
-    "lint": "yarn check:plugins && backstage-cli repo lint --since origin/master",
-    "lint:all": "yarn check:plugins && backstage-cli repo lint",
+    "lint": "backstage-cli repo lint --since origin/master",
+    "lint:all": "backstage-cli repo lint",
     "prettier:check": "prettier --check .",
     "new": "backstage-cli new"
   },
@@ -36,8 +35,7 @@
     }
   },
   "workspaces": [
-    "packages/*",
-    "plugins/*"
+    "packages/*"
   ],
   "devDependencies": {
     "@backstage/cli": "^0.36.8",

@@ -46,7 +46,7 @@
     "@backstage/plugin-techdocs-backend": "^2.4.3",
     "@backstage/plugin-user-settings-backend": "^0.4.9",
     "app": "link:../app",
-    "backstage-plugin-markdown-docs-backend": "workspace:*",
+    "backstage-plugin-markdown-docs-backend": "portal:../../../plugin/backend",
     "better-sqlite3": "^12.0.0",
     "node-gyp": "^10.0.0",
     "pg": "^8.11.3"

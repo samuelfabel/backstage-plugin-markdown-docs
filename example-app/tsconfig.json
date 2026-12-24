@@ -3,14 +3,15 @@
   "include": [
     "packages/*/src",
     "packages/*/config.d.ts",
-    "plugins/*/src",
-    "plugins/*/config.d.ts",
-    "plugins/*/dev"
+    "../plugin/frontend/src",
+    "../plugin/frontend/config.d.ts",
+    "../plugin/backend/src",
+    "../plugin/backend/config.d.ts"
   ],
   "exclude": ["node_modules"],
   "compilerOptions": {
     "outDir": "dist-types",
-    "rootDir": ".",
+    "rootDir": "..",
     "jsx": "react-jsx"
   }
 }
