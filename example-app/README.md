@@ -48,10 +48,9 @@ There are no copies inside `example-app`. Changes in `plugin/` apply to the app
 directly; run `yarn install` in `example-app` again only when a plugin
 `package.json` changes.
 
-`yarn link:plugins` points `plugin/frontend/node_modules` and
-`plugin/backend/node_modules` at `example-app/node_modules`, so TypeScript,
-Jest and the bundler find packages from the plugin source files. The app
-scripts run this step for you.
+The `postinstall` script points `plugin/node_modules` at
+`example-app/node_modules`, so TypeScript, Jest and the bundler find packages
+from the plugin source files. `yarn link:plugins` recreates the link.
 
 To check the optional addon libraries, run:
 

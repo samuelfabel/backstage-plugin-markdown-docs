@@ -35,7 +35,7 @@ The `example-app` refers to the plugin packages with `portal:` dependencies:
 
 There are no plugin copies inside `example-app`. Edit the packages in `plugin/` directly. Run `yarn install` in `example-app` again when a plugin `package.json` changes.
 
-`yarn link:plugins` points `plugin/frontend/node_modules` and `plugin/backend/node_modules` at `example-app/node_modules`. The tools thus find packages from the plugin source files. The app scripts run this step for you.
+The `postinstall` script points `plugin/node_modules` at `example-app/node_modules`. The tools thus find packages from the plugin source files. `yarn link:plugins` recreates the link.
 
 ## Run the typecheck and tests
 
