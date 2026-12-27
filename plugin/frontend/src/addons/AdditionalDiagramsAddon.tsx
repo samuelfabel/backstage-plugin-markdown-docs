@@ -1,5 +1,6 @@
 import React from 'react';
 import { useCodeBlocks } from './dom';
+import { setSanitizedHtml } from './sanitize';
 import type { MermaidApi } from './optional';
 import { loadAdditionalDiagramsMermaid } from './optionalModules';
 
@@ -76,7 +77,7 @@ export function AdditionalDiagramsAddon({
           throw new Error('Mermaid could not parse the diagram');
         }
         if (!wrapper.isConnected) return;
-        wrapper.innerHTML = svg;
+        setSanitizedHtml(wrapper, svg);
         wrapper.style.textAlign = 'center';
       } finally {
         // Mermaid works in a helper element in <body>. Remove it after a failure.

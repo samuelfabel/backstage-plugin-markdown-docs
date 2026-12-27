@@ -1,5 +1,6 @@
 import React from "react";
 import { useCodeBlocks } from "./dom";
+import { setSanitizedHtml } from "./sanitize";
 import { loadMathJax } from "./optionalModules";
 
 let mathJaxPromise: ReturnType<typeof loadMathJax> | undefined;
@@ -31,7 +32,7 @@ export function MathJaxAddon({
       if (output.includes("merror") || output.includes("data-mjx-error")) {
         throw new Error("MathJax could not parse the TeX input");
       }
-      wrapper.innerHTML = output;
+      setSanitizedHtml(wrapper, output);
     }
   );
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useCodeBlocks } from './dom';
+import { sanitizeAddonElement } from './sanitize';
 import type { VizApi } from './optional';
 import { loadViz } from './optionalModules';
 
@@ -27,6 +28,7 @@ export function GraphvizAddon({
     async (code, wrapper) => {
       const viz = await getViz();
       const svg = viz.renderSVGElement(code);
+      sanitizeAddonElement(svg);
       if (wrapper.isConnected) wrapper.appendChild(svg);
     },
   );

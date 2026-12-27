@@ -5,6 +5,7 @@ import type { Permission } from '@backstage/plugin-permission-common';
 import { IndexableDocument } from '@backstage/plugin-search-common';
 import { DocumentCollatorFactory } from '@backstage/plugin-search-common';
 import { localSource, listMarkdownFiles, readSourceFile } from './service/local';
+import { isNotebookPath, notebookToMarkdown } from './service/notebook';
 import { resolveSourceUrl, isFileUrl, isMarkdownPath } from './service/router';
 
 export type MarkdownDocsCollatorOptions = {
@@ -69,12 +70,15 @@ export class MarkdownDocsCollatorFactory implements DocumentCollatorFactory {
           if (!isMarkdownPath(filePath)) continue;
           try {
             let text = '';
+            let rawPath = filePath;
             if (local) {
               const target = local.file ?? filePath;
+              rawPath = target;
               const buf = await readSourceFile(local.root, target);
               if (!buf) continue;
               text = buf.toString('utf8');
             } else if (isFileUrl(sourceUrl)) {
+              rawPath = sourceUrl;
               const res = await this.urlReader.readUrl(sourceUrl);
               const buf = await res.buffer();
               text = buf.toString('utf8');
@@ -83,6 +87,9 @@ export class MarkdownDocsCollatorFactory implements DocumentCollatorFactory {
               if (!target) continue;
               const buf = await target.content();
               text = buf.toString('utf8');
+            }
+            if (isNotebookPath(rawPath)) {
+              text = notebookToMarkdown(text);
             }
             yield {
               title: filePath.split('/').pop() ?? filePath,

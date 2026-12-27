@@ -376,13 +376,14 @@ function stripHtml(content: string): string {
   return result;
 }
 
+// SVG data URIs can carry scripts and active content. The renderer rejects
+// them, so the b64 filter embeds only raster images.
 const IMAGE_MIME: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.gif': 'image/gif',
   '.webp': 'image/webp',
-  '.svg': 'image/svg+xml',
 };
 
 const NO_BINARY_READER: BinaryReader = async () => ({
@@ -663,7 +664,8 @@ async function expandMarkdown(
  * - `markdown` transcludes the file as Markdown instead of a code block.
  *   Nested snippet directives run, relative URLs resolve from the host
  *   document, cycles and deep nesting show an error, and the depth is limited.
- * - `b64` embeds relative images in transcluded Markdown as data URIs.
+ * - `b64` embeds relative raster images (PNG, JPEG, GIF, WebP) in
+ *   transcluded Markdown as data URIs. SVG references stay unchanged.
  * - `striphtml` removes HTML comments and `on*` attributes from transcluded
  *   Markdown.
  *

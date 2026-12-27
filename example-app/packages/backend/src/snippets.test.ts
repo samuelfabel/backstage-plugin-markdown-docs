@@ -299,14 +299,31 @@ describe('snippet includes', () => {
       0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01, 0x02,
     ]);
     const gifBytes = Buffer.from('GIF89a');
+    const benignSvg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>';
+    const maliciousSvg = [
+      '<!DOCTYPE svg [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>',
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" onload="alert(1)">',
+      '<script>alert(2)</script>',
+      '<a xlink:href="javascript:alert(3)"><circle cx="5" cy="5" r="4"/></a>',
+      '<foreignObject><object data="https://evil.example/x"></object></foreignObject>',
+      '<use xlink:href="&xxe;"/>',
+      '</svg>',
+    ].join('');
     await write('docs/images/logo.png', pngBytes);
     await write('docs/images/dot.gif', gifBytes);
+    await write('docs/images/benign.svg', benignSvg);
+    await write('docs/images/malicious.svg', maliciousSvg);
     await write(
       'docs/partial.md',
       [
         '![Logo](images/logo.png "Title")',
         '',
         '<img src="images/dot.gif" alt="Dot">',
+        '',
+        '![Benign SVG](images/benign.svg)',
+        '',
+        '<img src="images/malicious.svg" alt="Malicious SVG">',
         '',
         '![External](https://example.com/a.png)',
         '',
@@ -328,10 +345,19 @@ describe('snippet includes', () => {
     expect(result).toContain(
       `<img src="data:image/gif;base64,${gifBytes.toString('base64')}" alt="Dot">`,
     );
+    expect(result).toContain('![Benign SVG](images/benign.svg)');
+    expect(result).toContain(
+      '<img src="images/malicious.svg" alt="Malicious SVG">',
+    );
+    expect(result).not.toContain('data:image/svg+xml');
+    expect(result).not.toContain('<svg');
+    expect(result).not.toContain('alert(');
+    expect(result).not.toContain('&xxe;');
     expect(result).toContain('![External](https://example.com/a.png)');
     expect(result).toContain('![Missing](images/missing.png)');
     expect(result).toContain('![Bad](../../outside.png)');
     expect(result).toContain('markdown-docs-snippet-error');
+    expect(result).toContain('Unsupported image type for base64.');
     expect(result).toContain('File not found.');
     expect(result).toContain('Path leaves the documentation source.');
   });

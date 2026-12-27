@@ -55,17 +55,17 @@ metadata:
 
 | Source                         | Example                                          | Behavior                                                                |
 | ------------------------------ | ------------------------------------------------ | ----------------------------------------------------------------------- |
-| Local directory                | `/srv/docs` or `../../../plugin/example/docs`    | Lists all `.md` and `.mdx` files under the directory, recursively       |
+| Local directory                | `/srv/docs` or `../../../plugin/example/docs`    | Lists all `.md`, `.mdx`, and `.ipynb` files under the directory, recursively |
 | Local directory with `file://` | `file:///srv/docs`                               | Same as a local directory after URL decoding                            |
 | Local Markdown file            | `/srv/docs/README.md` or `file:///srv/README.md` | Lists and serves only that file                                         |
 | Remote Markdown file           | `https://example.com/docs/README.md`             | Lists one file and reads it with the URL reader                         |
-| Remote tree URL                | `https://github.com/org/repo/tree/main/docs`     | Reads the tree with the URL reader and lists its `.md` and `.mdx` files |
+| Remote tree URL                | `https://github.com/org/repo/tree/main/docs`     | Reads the tree with the URL reader and lists its `.md`, `.mdx`, and `.ipynb` files |
 
 Relative local paths are resolved against the backend working directory. In the `example-app`, the backend runs from `packages/backend`, so the demo annotation uses `../../../plugin/example/docs`.
 
 ## File listing rules
 
-- Only files ending in `.md` or `.mdx` are treated as documentation.
+- Only files ending in `.md`, `.mdx`, or `.ipynb` are treated as documentation.
 - Local listings skip hidden files and folders and `node_modules`.
 - File paths are sorted before they are returned.
 - If a remote tree has no Markdown files, the backend returns all file paths in the tree.

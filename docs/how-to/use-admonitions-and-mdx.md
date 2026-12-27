@@ -61,6 +61,8 @@ The MDX addon compiled this block.
 
 The addon compiles the block and mounts the result inside the page. A failure restores the source code and logs `[markdown-docs] mdx could not render a block`.
 
+MDX blocks compile and run code in the page, so use them only with trusted documentation. The addon removes unsafe HTML elements, event handlers, unsafe URLs, and `dangerouslySetInnerHTML` props from the rendered output.
+
 The plugin also lists `.mdx` files in a documentation source. Those files go through the normal Markdown renderer. To compile JSX or MDX expressions, put the content inside a fenced `mdx` block.
 
 ## Check the result

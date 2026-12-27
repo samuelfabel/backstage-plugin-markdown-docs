@@ -55,7 +55,7 @@ describe('TheoremProofAlgorithm addon', () => {
   it('keeps plain text and escapes HTML in the block', async () => {
     const content = [
       '```proof',
-      'Use <b>values</b> with $x > 1$.',
+      'Use <b>values</b> <img src=x onerror=alert(1)> with $x > 1$.',
       '```',
     ].join('\n');
     const { container } = render(<Harness content={content} />);
@@ -68,7 +68,10 @@ describe('TheoremProofAlgorithm addon', () => {
       '.markdown-docs-theorem-proof-algorithm',
     );
     expect(wrapper?.querySelector('b')).toBeNull();
+    expect(wrapper?.querySelector('img')).toBeNull();
+    expect(wrapper?.querySelector('[onerror]')).toBeNull();
     expect(wrapper?.textContent).toContain('<b>values</b>');
+    expect(wrapper?.textContent).toContain('<img src=x onerror=alert(1)>');
   });
 
   it.each([

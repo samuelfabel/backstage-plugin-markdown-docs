@@ -140,6 +140,60 @@ describe('Plot addon', () => {
     ]);
   });
 
+  it('sanitizes dangerous nodes and attributes from plot output', async () => {
+    const figure = document.createElement('figure');
+    const heading = document.createElement('h2');
+    heading.textContent = 'Safe plot';
+    figure.appendChild(heading);
+    const link = document.createElement('a');
+    link.setAttribute('href', 'javascript:alert(1)');
+    link.textContent = 'bad link';
+    figure.appendChild(link);
+    const image = document.createElement('img');
+    image.setAttribute('src', 'x.png');
+    image.setAttribute('onerror', 'alert(2)');
+    figure.appendChild(image);
+    const script = document.createElement('script');
+    script.textContent = 'alert(3)';
+    figure.appendChild(script);
+    const svg = document.createElementNS(
+      'http://www.w3.org/2000/svg',
+      'svg',
+    );
+    const svgLink = document.createElementNS(
+      'http://www.w3.org/2000/svg',
+      'a',
+    );
+    svgLink.setAttribute('xlink:href', 'javascript:alert(4)');
+    svg.appendChild(svgLink);
+    figure.appendChild(svg);
+    plotMock.mockReturnValueOnce(figure);
+
+    const badSpec = {
+      data: [1],
+      marks: [{ mark: 'barY', data: [1] }],
+    };
+    const badContent = ['```plot', JSON.stringify(badSpec), '```'].join('\n');
+    const { container } = render(<Harness content={badContent} />);
+
+    await waitFor(() => {
+      expect(container.querySelector('.markdown-docs-plot svg')).not.toBeNull();
+    });
+
+    const wrapper = container.querySelector('.markdown-docs-plot')!;
+    expect(wrapper.textContent).toContain('Safe plot');
+    expect(
+      wrapper.querySelectorAll('script, iframe, object, embed'),
+    ).toHaveLength(0);
+    expect(wrapper.innerHTML).not.toMatch(/javascript:|alert\(/i);
+    for (const element of Array.from(wrapper.querySelectorAll('*'))) {
+      for (const attr of Array.from(element.attributes)) {
+        expect(attr.name.toLowerCase().startsWith('on')).toBe(false);
+        expect(attr.name.toLowerCase()).not.toContain('xlink');
+      }
+    }
+  });
+
   it('shows the source again when the JSON is invalid', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const broken = ['```plot', '{ "marks": [', '```'].join('\n');

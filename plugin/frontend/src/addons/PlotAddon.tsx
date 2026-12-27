@@ -1,5 +1,6 @@
 import React from 'react';
 import { useCodeBlocks } from './dom';
+import { sanitizeAddonElement } from './sanitize';
 import { loadPlot } from './optionalModules';
 import type { PlotApi } from './optional';
 
@@ -226,6 +227,7 @@ export function PlotAddon({
       }
       wrapper.textContent = '';
       if (chart instanceof HTMLElement || chart instanceof SVGElement) {
+        sanitizeAddonElement(chart);
         chart.style.maxWidth = '100%';
       }
       wrapper.appendChild(chart);

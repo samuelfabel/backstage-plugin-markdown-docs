@@ -318,7 +318,7 @@ The MDX addon compiled this block.
 ```
 ````
 
-MDX compiles only the content inside the fenced block. The rest of the page stays plain Markdown.
+MDX compiles only the content inside the fenced block. The rest of the page stays plain Markdown. MDX blocks compile and run code in the page, so use them only with trusted documentation. The addon removes unsafe HTML elements, event handlers, unsafe URLs, and `dangerouslySetInnerHTML` props from the rendered output.
 
 ### CodeLanguages
 
@@ -500,6 +500,7 @@ TextSize adds a toolbar button. Each click increases the text size by 10%, from 
 - Raw HTML is parsed and then sanitized with `rehype-sanitize`.
 - Markdown syntax extensions (frontmatter, heading ids, table of contents, abbreviations, definition lists, underline, mark, insert, superscript, subscript, keyboard keys, spoilers, wiki links, attribute lists, critic markup, emoji shortcodes, smart symbols with ordinals and fractions, progress bars, fancy list markers, alphabetical and Roman fancy lists, content tabs, tab blocks, captions, HTML blocks, Markdown inside HTML elements, cards, badges, buttons, clickable task lists, citations and bibliography blocks, cross references, endnotes, ruby readings, text direction, magic links for repository references and mentions, escape all, better emphasis, newline to `<br>`, details blocks, and callout directives) work without an addon. Syntax highlighting for fenced blocks (`title`, `linenos`, `hl_lines`, `linewrap`, `fold`, `codehilite`, `linenums`), inline highlighting with `#!lang`, and tilde fences also work without an addon. See the [Markdown support reference](markdown-support.md).
 - File snippets use `--8<-- "path"` on its own line and become highlighted code blocks. A path can select a line range or a named section. Add `| markdown` to transclude Markdown instead, with optional `| b64` to embed local images as data URIs and `| striphtml` to remove HTML comments and event attributes. The backend expands them before rendering. See [Include files (snippets)](markdown-support.md#include-files-snippets).
+- Markdown inside HTML elements, citations, cross references, endnotes, ruby readings, text direction, MyST targets and roles, Quarto divs and cross references, image attributes, lazy images, galleries, and iframe, video, audio, SVG, YouTube, and Vimeo embeds also work without an addon. Jupyter `.ipynb` notebooks render their Markdown cells.
 - Items that still need work are listed under [Not supported yet](markdown-support.md#not-supported-yet).
 
 ## Rendering behavior and errors

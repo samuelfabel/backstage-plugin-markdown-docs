@@ -4,17 +4,18 @@ This page describes how the plugin renders Markdown. The Markdown body uses `uni
 
 ## Files and pages
 
-- A documentation source lists files ending in `.md` or `.mdx`.
+- A documentation source lists files ending in `.md`, `.mdx`, or `.ipynb`.
 - The plugin opens `README.md` first when it exists. Otherwise it opens the first file in sorted order.
 - The file list appears on the left when the source has more than one file. A single-file source has no file list.
 - File names in the list are paths relative to the source folder, for example `guides/setup.md`.
 - `.mdx` files are listed and read like `.md` files. Compilation of MDX happens only inside a fenced `mdx` block with the MDX addon.
+- A `.ipynb` notebook is listed like a Markdown file. Its Markdown cells render as one page, and cell attachments referenced as `attachment:name` become inline images. Code cells do not render.
 
 ## Basic Markdown
 
 The plugin renders standard Markdown: headings, paragraphs, links, images, lists, blockquotes, inline code, and fenced code blocks.
 
-The page style adds borders to tables and blockquotes, padding to code blocks, and a maximum width of 100% to images.
+The page style adds borders to tables and blockquotes, padding to code blocks, and a maximum width of 100% to images. Images also keep their aspect ratio when the page scales them.
 
 The plugin does not rewrite links or image paths inside Markdown files. Use URLs or paths that work from the Backstage page URL.
 
@@ -42,14 +43,16 @@ Example table:
 
 Raw HTML is parsed and then sanitized with `rehype-sanitize`. The sanitizer uses the default schema with small changes: it keeps `className` and `data-*` attributes on all elements (the addons need the `language-*` class on `code` elements), adds the `u`, `progress`, `label`, and semantic HTML5 tags such as `section` and `article`, and keeps heading `id` values without a prefix so table-of-contents and anchor links work.
 
-Unsafe HTML is removed by the sanitizer. Do not rely on inline scripts, embedded frames, or custom attributes in Markdown files.
+Unsafe HTML is removed by the sanitizer. Scripts, event handlers, and `style` attributes are removed. The sanitizer keeps `iframe`, `video`, `audio`, `source`, `track`, and safe SVG elements with a small set of attributes, so you can embed media. Do not rely on custom attributes in Markdown files.
+
+Addon output goes through the same allowlist policy before it enters the page. Rendered diagrams, charts, and math cannot add scripts, event handlers, embedded objects, or unsafe `javascript:`, `vbscript:`, and `data:` URLs. SVG `<style>` content is kept only inside SVG, and `@import` rules and external `url()` values are removed.
 
 ## Fenced code blocks
 
 Fenced code blocks use backticks or tildes (```js, ~~~python). The renderer keeps the `language-\*`class on the`code` element. Each Content addon finds its blocks by that class.
 
 - Known addon languages become rendered diagrams, math, or other output. The AdditionalDiagrams addon renders `gantt` and `gantt-chart` blocks, `class`, `class-diagram`, and `classdiagram` blocks, and `sequence`, `sequence-diagram`, and `sequencediagram` blocks with Mermaid.
-- `mathml` and `mml` blocks pass raw MathML through. `asciimath` and `am` blocks convert AsciiMath to MathML. `kroki-<type>` blocks embed a diagram image from Kroki. These need no addon.
+- `mathml` and `mml` blocks pass raw MathML through. `asciimath` and `am` blocks convert AsciiMath to MathML. `kroki-<type>` blocks embed a diagram image from Kroki. `iframe`, `video`, `audio`, `svg`, `youtube`, and `vimeo` blocks embed media. These need no addon.
 - Unknown languages stay as normal code blocks.
 - `structurizr` blocks render Structurizr DSL diagrams with the Structurizr addon. `plot` and `observable-plot` blocks render Observable Plot charts with the Plot addon. `drawio` and `likec4` blocks render draw.io diagrams and LikeC4 views with the draw.io and LikeC4 addons. Both accept a `file="path"` option to read the diagram from a file in the documentation source. `mathjax` blocks render full TeX with the MathJax addon.
 - The CopyCode addon adds a copy button to visible code blocks.
@@ -200,7 +203,7 @@ Filters combine with `|`:
 | Filter      | Effect                                                                                                                                                                                                                                                                                              |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `markdown`  | Transclude the file as Markdown instead of a code block.                                                                                                                                                                                                                                            |
-| `b64`       | Embed relative images in the transcluded Markdown as `data:` URIs. Supports PNG, JPEG, GIF, WebP, and SVG images up to 256 KB. External URLs and `data:` URIs stay unchanged. A missing, unsafe, or too large image keeps its original reference and shows an error box after the included content. |
+| `b64`       | Embed relative images in the transcluded Markdown as `data:` URIs. Supports PNG, JPEG, GIF, and WebP images up to 256 KB. External URLs and `data:` URIs stay unchanged. SVG images are not embedded: an SVG keeps its original reference and shows an error box after the included content. A missing, unsafe, or too large image also keeps its original reference and shows an error box. |
 | `striphtml` | Remove HTML comments and `on*` attributes from the transcluded Markdown.                                                                                                                                                                                                                            |
 
 `b64` and `striphtml` need the `markdown` filter. An unknown filter shows an error box. Without `markdown`, included text still stays as a code block.
@@ -368,6 +371,14 @@ The plugin adds these Markdown and MkDocs style features in `MarkdownBody`. No e
 | TeX math delimiters | `\(...\)`, `\[...\]`, and `$$...$$`                                           | MathML output without an addon                         |
 | Kroki diagrams      | `kroki-<type>` fenced block                                                   | Diagram image from `https://kroki.io`                  |
 | Marp slides         | `marp: true` frontmatter and `---` slide separators                           | Stacked `section` slides                               |
+| Image attributes    | `![alt](pic.png){#id .class width=640 srcset="..." sizes="..."}`              | Image attributes kept by the sanitizer                 |
+| Image gallery       | `/// gallery \| Title` or `::: {.gallery}`                                    | Grid of figures with captions                         |
+| Media embed         | Fenced `iframe`, `video`, `audio`, `svg`, `youtube`, `vimeo`; bare media URL | Media element in a responsive wrapper                  |
+| MyST/Quarto div     | `::: {.class #id width="50%"}` with `:::`                                     | `<div>` with classes and attributes                    |
+| MyST target         | `(label)=` before a block                                                     | Sets the `id` on that block                            |
+| MyST role           | `{ref}`Label <target>``                                                       | Link to the target                                     |
+| Quarto reference    | `@fig-id`, `@tbl-id`, `@sec-id`, `@eq-id`, `@lst-id`                          | Numbered link to the id                                |
+| Quarto citation     | `@key` when the key is in a bibliography block                                | Same citation as `[@key]`                              |
 | Magic links         | `user/repo#12`, `user/repo!7`, `user/repo@hash`, `@user`, `@provider:user`    | Provider links with `magiclink-*` classes              |
 | Escape all          | `\W`, `\ `, `\*not italic\*`, and `\` at line end                             | Literal characters, non-breaking space, and line break |
 | Better emphasis     | CommonMark rules such as `foo_bar_baz` and `***both***`                       | Emphasis and strong text                               |
@@ -520,12 +531,86 @@ i. Roman one
 ii. Roman two
 ```
 
+### MyST, Quarto, and Jupyter Markdown
+
+MyST and Quarto divs use three or more colons, a brace attribute list, and a closing `:::` line. The attribute list accepts classes, an ID, and `width`, `height`, `title`, `lang`, `dir`, and `role` values. Event attributes and `style` are removed. Blocks can nest.
+
+```markdown
+::: {.columns #layout}
+::: {.column width="50%"}
+Left column.
+:::
+:::
+```
+
+A MyST target is a line with `(label)=`. It sets the `id` of the next block, such as a heading or an image. A MyST role uses `{ref}`, `{doc}`, `{numref}`, or `{eq}` with a target, for example `` {ref}`the intro <sec-intro>` ``. The label before `<target>` is optional.
+
+```markdown
+(sec-intro)=
+## Introduction
+
+See {ref}`the intro <sec-intro>`.
+```
+
+Quarto cross references use `@` before an id that starts with `fig-`, `tbl-`, `sec-`, `eq-`, or `lst-`. The link text shows the number of the target, such as `Figure 1` or `Section 2`. The target gets its id from a heading attribute list, an image attribute list, or a block attribute list. A Quarto citation uses `@key`, where `key` is a definition in a bibliography block. An unknown key stays as text.
+
+```markdown
+See @fig-chart and @tbl-data.
+
+![Chart](chart.png){#fig-chart}
+```
+
+Jupyter notebooks use the same page view. The backend reads each `.ipynb` file and joins its Markdown cells. A cell attachment, such as `![Logo](attachment:logo.png)`, becomes a `data:` image. Only PNG, JPEG, GIF, and WebP attachments convert.
+
+### Images, galleries, and media embeds
+
+An image attribute list goes after the image. It accepts classes, an ID, and `width`, `height`, `srcset`, `sizes`, `loading`, `decoding`, `alt`, and `title` values. Images get `loading="lazy"` and `decoding="async"` by default. Set `loading=eager` to load an image at once.
+
+```markdown
+![Responsive image](pic.png){#fig-pic .rounded width=640 srcset="pic-480.png 480w, pic-960.png 960w" sizes="(max-width: 600px) 480px, 640px"}
+```
+
+A gallery uses a `/// gallery | Title` block or a `::: {.gallery}` div with Markdown images inside. Each image becomes a figure in a grid. The image alt text becomes the caption.
+
+```markdown
+/// gallery | Photos
+![Sunset](sunset.jpg)
+
+![Beach](beach.jpg)
+///
+```
+
+Media embeds use a fenced block with one URL or ID. `iframe` takes an absolute `http` or `https` URL. `video` and `audio` take a media URL and get controls. `youtube` and `vimeo` take a URL or an ID. A paragraph that contains only a YouTube or Vimeo URL also becomes an embed. Frames load with `loading="lazy"`. Unsafe `src` schemes such as `data:` and `javascript:` are rejected for media elements. Safe `data:image/png`, `data:image/jpeg`, `data:image/gif`, and `data:image/webp` sources stay allowed for inline images. Relative and protocol-relative `iframe` URLs and backslash sources are rejected. Protocol-relative URLs are also rejected for `video` and `audio`. Raw HTML iframes get an empty `sandbox` attribute, which removes all permissions.
+
+```iframe
+https://example.com/embed
+```
+
+```video
+https://example.com/clip.mp4
+```
+
+```audio
+https://example.com/sound.mp3
+```
+
+```youtube
+https://www.youtube.com/watch?v=dQw4w9WgXcQ
+```
+
+```vimeo
+https://vimeo.com/123456
+```
+
+A fenced `svg` block inserts raw SVG. The sanitizer removes scripts, event handlers, and unsafe elements, and keeps common SVG shapes and attributes. Wrap the SVG in `<div class="markdown-docs-embed markdown-docs-svg">` and scale it to the page width.
+
 ## Not supported yet
 
 These items from the MkDocs, pymdownx, and Markdown extension list still need work:
 
-- MyST and Quarto syntax beyond the supported directives and callouts, and Jupyter Markdown.
-- Image galleries, responsive images, lazy loading, SVG/iframe/video/audio embeddings, and YouTube or Vimeo embeds.
+- Quarto shortcodes such as `{{< video >}}` and executable code-cell options (`#|`).
+- MyST substitutions such as `{{ name }}`.
+- Jupyter code cells. Only Markdown cells render.
 
 ## Unsupported or plain blocks
 

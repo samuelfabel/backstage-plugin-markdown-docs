@@ -4,6 +4,7 @@ import { CatalogService } from '@backstage/plugin-catalog-node';
 import { UrlReaderService } from '@backstage/backend-plugin-api';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { listMarkdownFiles, localSource, readSourceFile } from './local';
+import { isNotebookPath, notebookToMarkdown } from './notebook';
 import {
   createLocalBinaryReader,
   createLocalSnippetReader,
@@ -71,11 +72,16 @@ export function resolveSourceUrl(entity: any): string | undefined {
 }
 
 export function isFileUrl(url: string): boolean {
-  return /\.(md|mdx)$/i.test(url.split('?')[0]);
+  return /\.(md|mdx|ipynb)$/i.test(url.split('?')[0]);
 }
 
 export function isMarkdownPath(path: string): boolean {
-  return /\.(md|mdx)$/i.test(path);
+  return /\.(md|mdx|ipynb)$/i.test(path);
+}
+
+function sourceText(filePath: string, buf: Buffer): string {
+  const raw = buf.toString('utf8');
+  return isNotebookPath(filePath) ? notebookToMarkdown(raw) : raw;
 }
 
 export async function createRouter(deps: RouterDeps): Promise<Router> {
@@ -123,7 +129,7 @@ export async function createRouter(deps: RouterDeps): Promise<Router> {
       const files = await tree.files();
       const mdFiles = files
         .map(f => f.path)
-        .filter(p => /\.(md|mdx)$/i.test(p))
+        .filter(isMarkdownPath)
         .sort();
       res.json({ files: mdFiles.length > 0 ? mdFiles : files.map(f => f.path).sort() });
     } catch (err: any) {
@@ -164,7 +170,7 @@ export async function createRouter(deps: RouterDeps): Promise<Router> {
           return;
         }
         const text = await expandSnippets(
-          buf.toString('utf8'),
+          sourceText(filePath, buf),
           createLocalSnippetReader(local.root, filePath),
           {
             docPath: filePath,
@@ -179,7 +185,7 @@ export async function createRouter(deps: RouterDeps): Promise<Router> {
         const response = await urlReader.readUrl(sourceUrl);
         const buf = await response.buffer();
         const text = await expandSnippets(
-          buf.toString('utf8'),
+          sourceText(sourceUrl, buf),
           unsupportedSnippetReader,
         );
         res.type('text/markdown').send(text);
@@ -199,7 +205,7 @@ export async function createRouter(deps: RouterDeps): Promise<Router> {
         return;
       }
       const text = await expandSnippets(
-        buf.toString('utf8'),
+        sourceText(requestedPath, buf),
         createTreeSnippetReader(files, requestedPath),
         {
           docPath: requestedPath,
