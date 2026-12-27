@@ -27,7 +27,7 @@ Backend plugin
         |
         | local path, or Backstage URL reader for remote sources
         v
-Source files (.md, .mdx)
+Source files (.md, .mdx, .ipynb)
 ```
 
 1. The user opens the **Documentation** tab of an entity. The route path is `markdown-docs`.
@@ -69,7 +69,7 @@ A `drawio` or `likec4` block can point at a file in the documentation source wit
 
 ## Markdown and MDX
 
-The plugin reads both `.md` and `.mdx` files as text. The Markdown body renders the text with the `remark` pipeline above.
+The plugin reads `.md` and `.mdx` files as text. It reads `.ipynb` notebooks and joins their Markdown cells into text, with cell attachments as `data:` images. The Markdown body renders the text with the `remark` pipeline above.
 
 The MDX addon compiles only the content inside a fenced `mdx` block. The rest of the file goes through the normal Markdown pipeline. This keeps MDX compilation opt-in for each block.
 
@@ -86,7 +86,7 @@ With the `| markdown` filter, the backend transcludes the file as Markdown. Rela
 | Source location   | Local path, single file, or remote tree URL                                                                             | Git repository location, usually through `techdocs-ref`   |
 | Tab path          | `markdown-docs`                                                                                                         | `docs`                                                    |
 | Configuration     | One annotation                                                                                                          | `mkdocs.yml`, `app-config.yaml`, and a publisher          |
-| Navigation        | List of `.md` and `.mdx` files                                                                                          | MkDocs navigation and theme                               |
+| Navigation        | List of `.md`, `.mdx`, and `.ipynb` files                                                                                | MkDocs navigation and theme                               |
 | Markdown features | GitHub Flavored Markdown, raw HTML, and built-in addons                                                                 | MkDocs Markdown extensions and Python plugins             |
 | Diagrams and math | Browser addons: Mermaid, PlantUML, D2, Graphviz, Vega, Observable Plot, Structurizr, KaTeX, MathJax, draw.io, LikeC4, and others | MkDocs plugins that run during the docs build             |
 | Search            | None in the page                                                                                                        | MkDocs search plugin                                      |

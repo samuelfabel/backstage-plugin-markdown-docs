@@ -1,24 +1,15 @@
-import { execFile } from 'child_process';
-import { promisify } from 'util';
 import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
-import { fileURLToPath } from 'url';
-
-const execFileAsync = promisify(execFile);
-
-const scriptPath = fileURLToPath(
-  new URL('../../../scripts/link-plugin-node-modules.mjs', import.meta.url),
-);
 
 describe('link-plugin-node-modules', () => {
   let root: string;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), 'link-plugin-'));
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await fs.rm(root, { recursive: true, force: true });
   });
 
@@ -29,9 +20,10 @@ describe('link-plugin-node-modules', () => {
     await fs.mkdir(path.join(appDir, 'node_modules'));
     await fs.mkdir(pluginDir, { recursive: true });
 
-    await execFileAsync(process.execPath, [scriptPath], {
-      cwd: appDir,
-    });
+    const prevCwd = process.cwd();
+    process.chdir(appDir);
+    await import('../../../scripts/link-plugin-node-modules.mjs');
+    process.chdir(prevCwd);
 
     const linkPath = path.join(pluginDir, 'node_modules');
     const stats = await fs.lstat(linkPath);

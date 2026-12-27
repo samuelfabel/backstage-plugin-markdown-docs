@@ -459,6 +459,40 @@ function parseHtmlHeader(raw: string): { open: string; close: string } {
   };
 }
 
+function parseDivSpec(rawName: string): { open: string; close: string } {
+  const spec = rawName.replace(/^\{/, '').replace(/\}$/, '').trim();
+  const classes: string[] = [];
+  const attrs: string[] = [];
+  const token = /([#.]?[\w-]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\s]+)))?/g;
+  let match: RegExpExecArray | null;
+  while ((match = token.exec(spec))) {
+    const rawKey = match[1];
+    const value = match[2] ?? match[3] ?? match[4];
+    if (rawKey.startsWith('.')) {
+      classes.push(rawKey.slice(1));
+    } else if (rawKey.startsWith('#')) {
+      attrs.push(`id="${escapeHtml(rawKey.slice(1))}"`);
+    } else {
+      const key = rawKey.toLowerCase();
+      if (
+        !['width', 'height', 'title', 'lang', 'dir', 'role'].includes(key)
+      ) {
+        continue;
+      }
+      if (value !== undefined) {
+        attrs.push(`${key}="${escapeHtml(value)}"`);
+      }
+    }
+  }
+  if (classes.length > 0) {
+    attrs.unshift(`class="${escapeHtml(classes.join(' '))}"`);
+  }
+  return {
+    open: `<div${attrs.length > 0 ? ` ${attrs.join(' ')}` : ''}>`,
+    close: '</div>',
+  };
+}
+
 function preprocessDirectives(source: string): string {
   const lines = source.split('\n');
   const out: string[] = [];
@@ -511,6 +545,23 @@ function preprocessDirectives(source: string): string {
         i = end;
         continue;
       }
+      if (
+        !type &&
+        end !== -1 &&
+        (/^\{[^}\n]+\}$/.test(rawName) || /^\.[\w-]+$/.test(rawName))
+      ) {
+        const html = parseDivSpec(rawName);
+        out.push(
+          `${indent}${html.open}`,
+          '',
+          ...preprocessNestedBlocks(dedentLines(lines.slice(i + 1, end))),
+          '',
+          `${indent}${html.close}`,
+          '',
+        );
+        i = end;
+        continue;
+      }
     }
 
     const slashOpen = /^(\s*)\/{3,}\s*([\w-]+)\s*(?:\|\s*)?(.*)$/.exec(line);
@@ -522,8 +573,22 @@ function preprocessDirectives(source: string): string {
       const slashCloser = /^\s*\/{3,}\s*$/;
       const slashOpener = /^\s*\/{3,}\s*[\w-]+/;
       const end = findClosingDirective(lines, i + 1, slashOpener, slashCloser);
-      if (end !== -1 && ['tab', 'caption', 'html', 'card'].includes(rawName)) {
-        if (rawName === 'card') {
+      if (
+        end !== -1 &&
+        ['tab', 'caption', 'html', 'card', 'gallery'].includes(rawName)
+      ) {
+        if (rawName === 'gallery') {
+          out.push(
+            `${indent}<div class="markdown-docs-gallery"${
+              title ? ` title="${escapeHtml(title)}"` : ''
+            }>`,
+            '',
+            ...preprocessNestedBlocks(dedentLines(lines.slice(i + 1, end))),
+            '',
+            `${indent}</div>`,
+            '',
+          );
+        } else if (rawName === 'card') {
           const card = parseCardBlock(lines.slice(i + 1, end), title);
           if (card.newGroup) {
             out.push('<!-- markdown-docs-card-group -->', '');
@@ -693,6 +758,38 @@ function restoreEscapes(node: any) {
     );
   }
   for (const child of node.children ?? []) restoreEscapes(child);
+}
+
+function preprocessMystTargets(source: string): string {
+  return mapOutsideFences(source, line => {
+    const match = /^\s*\(([\w:.-]+)\)=\s*$/.exec(line);
+    if (match) {
+      return [
+        `<div class="markdown-docs-target" title="${escapeHtml(match[1])}"></div>`,
+        '',
+      ];
+    }
+    return [line];
+  });
+}
+
+function preprocessMystRoles(source: string): string {
+  return mapOutsideFences(source, line => {
+    if (!line.includes('{')) return [line];
+    const replaced = line.replace(
+      /\{(?:ref|doc|numref|eq)\}`([^`\n]+)`/g,
+      (match, content: string) => {
+        const explicit = /^(.+?)\s*<([^>]+)>$/.exec(content.trim());
+        const label = explicit ? explicit[1].trim() : content.trim();
+        const target = explicit ? explicit[2].trim() : content.trim();
+        if (!target) return match;
+        return `<a class="markdown-docs-xref" href="#${escapeHtml(
+          target,
+        )}">${escapeHtml(label)}</a>`;
+      },
+    );
+    return [replaced];
+  });
 }
 
 const MD_IN_HTML_IGNORED = new Set([
@@ -1160,6 +1257,21 @@ function rubyReading(attrs: string): string | null {
   return reading || null;
 }
 
+function replaceBareCitations(
+  value: string,
+  citations?: Map<string, CitationEntry>,
+): string {
+  if (!citations || citations.size === 0) return value;
+  return value.replace(
+    /(^|[^\w@/.-])@([A-Za-z0-9_:-]+(?:\.[A-Za-z0-9_-]+)*)/g,
+    (match, prefix: string, key: string) => {
+      const entry = citations.get(key);
+      if (!entry) return match;
+      return `${prefix}<sup class="markdown-docs-citation"><a href="#${entry.id}" class="markdown-docs-citation-link">[${entry.number}]</a></sup>`;
+    },
+  );
+}
+
 function replaceCitations(
   value: string,
   citations?: Map<string, CitationEntry>,
@@ -1274,6 +1386,7 @@ function applyInline(
   );
 
   value = replaceCitations(value, citations);
+  value = replaceBareCitations(value, citations);
 
   // Emoji shortcodes.
   value = value.replace(/:([a-z0-9_+-]+):/gi, (match, name: string) => {
@@ -2425,6 +2538,14 @@ function preprocessDiagramFences(
       const math = asciiMathToMathML(bodyLines.join('\n').trim());
       const html = `<div class="markdown-docs-math markdown-docs-asciimath"><math display="block">${math}</math></div>`;
       out.push('', pushMathToken(tokens, html), '');
+    } else if (language === 'svg') {
+      const svg = bodyLines.join('\n').trim();
+      if (svg) {
+        const html = `<div class="markdown-docs-embed markdown-docs-svg">${svg}</div>`;
+        out.push('', pushMathToken(tokens, html), '');
+      } else {
+        out.push(...lines.slice(index, end + 1));
+      }
     } else if (language === 'mathml' || language === 'mml') {
       const trimmed = bodyLines.join('\n').trim();
       const math = /^<math[\s>]/i.test(trimmed)
@@ -2468,7 +2589,9 @@ export function prepareMarkdown(source: string): {
   markdown = preprocessTabs(markdown);
   markdown = preprocessFancyLists(markdown);
   markdown = preprocessTocMarker(markdown);
+  markdown = preprocessMystTargets(markdown);
   markdown = transformInline(markdown, bibliography.citations);
+  markdown = preprocessMystRoles(markdown);
   markdown = preprocessMdInHtmlSpans(markdown);
   markdown = restoreMathTokens(markdown, mathTokens);
   return {
@@ -2551,6 +2674,14 @@ function applyAttributeList(node: any, raw: string): boolean {
       ].includes(key)
     ) {
       node.properties[key] = value === undefined ? 'true' : value;
+      applied = true;
+    } else if (
+      ['width', 'height', 'srcset', 'sizes', 'loading', 'decoding', 'alt'].includes(
+        key,
+      ) &&
+      value !== undefined
+    ) {
+      node.properties[key === 'srcset' ? 'srcSet' : key] = value;
       applied = true;
     } else if (key.startsWith('data-') && value !== undefined) {
       node.properties[key] = value;
@@ -2782,6 +2913,146 @@ function parseAnnotations(pre: any): CodeAnnotation | null {
   return { markers, source: lines.join('\n') };
 }
 
+const EMBED_LANGUAGES = new Set([
+  'iframe',
+  'video',
+  'audio',
+  'youtube',
+  'vimeo',
+]);
+
+function youtubeId(value: string, allowBare = false): string | null {
+  const url = value.trim();
+  if (allowBare && /^[\w-]{6,}$/.test(url) && !url.includes('.')) return url;
+  const match =
+    /^(?:https?:\/\/)?(?:www\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtube-nocookie\.com\/embed\/)([\w-]{6,})(?:[?&#/].*)?$/i.exec(
+      url,
+    );
+  return match ? match[1] : null;
+}
+
+function vimeoId(value: string, allowBare = false): string | null {
+  const url = value.trim();
+  if (allowBare && /^\d+$/.test(url)) return url;
+  const match =
+    /^(?:https?:\/\/)?(?:(?:www|player)\.)?vimeo\.com\/(?:video\/)?(\d+)(?:[?#/].*)?$/i.exec(
+      url,
+    );
+  return match ? match[1] : null;
+}
+
+export function isSafeMediaUrl(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const url = value.trim();
+  if (!url || /[\u0000-\u001f\s\\]/.test(url)) return false;
+  if (/^https?:\/\//i.test(url)) return true;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url)) return false;
+  return !url.startsWith('//');
+}
+
+// Raster images only. SVG data URLs can carry scripts and active content.
+const SAFE_IMAGE_DATA_URL =
+  /^data:image\/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+$/i;
+
+export function isSafeImageUrl(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const url = value.trim();
+  if (/^data:/i.test(url)) return SAFE_IMAGE_DATA_URL.test(url);
+  return isSafeMediaUrl(url);
+}
+
+export function isAbsoluteHttpUrl(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const url = value.trim();
+  if (!url || /[\u0000-\u001f\s\\]/.test(url)) return false;
+  return /^https?:\/\/[^/\s]+/i.test(url);
+}
+
+const GENERATED_IFRAMES = new WeakSet<object>();
+
+function embedIframe(properties: Record<string, unknown>): any {
+  const frame = element('iframe', properties);
+  GENERATED_IFRAMES.add(frame);
+  return frame;
+}
+
+function mediaEmbed(kind: string, child: any): any {
+  return element(
+    'div',
+    { className: ['markdown-docs-embed', `markdown-docs-${kind}`] },
+    [child],
+  );
+}
+
+function embedForId(kind: 'youtube' | 'vimeo', id: string): any {
+  const src =
+    kind === 'youtube'
+      ? `https://www.youtube.com/embed/${id}`
+      : `https://player.vimeo.com/video/${id}`;
+  return mediaEmbed(
+    kind,
+    embedIframe({
+      src,
+      title: kind === 'youtube' ? 'YouTube video' : 'Vimeo video',
+      loading: 'lazy',
+      allowFullScreen: true,
+      frameBorder: '0',
+      allow:
+        'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture',
+    }),
+  );
+}
+
+function embedFromUrl(value: string): any | null {
+  const youtube = youtubeId(value);
+  if (youtube) return embedForId('youtube', youtube);
+  const vimeo = vimeoId(value);
+  if (vimeo) return embedForId('vimeo', vimeo);
+  return null;
+}
+
+function buildFencedEmbed(language: string, source: string): any | null {
+  const value =
+    source
+      .split('\n')
+      .map(line => line.trim())
+      .find(Boolean) ?? '';
+  if (!value) return null;
+  if (language === 'youtube' || language === 'vimeo') {
+    const id =
+      language === 'youtube'
+        ? youtubeId(value, true)
+        : vimeoId(value, true);
+    return id ? embedForId(language, id) : null;
+  }
+  if (language === 'iframe') {
+    if (!isAbsoluteHttpUrl(value)) return null;
+    return mediaEmbed(
+      'iframe',
+      embedIframe({
+        src: value,
+        title: 'Embedded content',
+        loading: 'lazy',
+      }),
+    );
+  }
+  if (language === 'video') {
+    if (!isSafeMediaUrl(value)) return null;
+    return mediaEmbed(
+      'video',
+      element('video', { src: value, controls: true, preload: 'metadata' }),
+    );
+  }
+  if (language === 'audio') {
+    if (!isSafeMediaUrl(value)) return null;
+    return mediaEmbed(
+      'audio',
+      element('audio', { src: value, controls: true, preload: 'metadata' }),
+    );
+  }
+  return null;
+}
+
 function transformCodePre(
   pre: any,
   ctx: ExtensionContext,
@@ -2796,6 +3067,12 @@ function transformCodePre(
   const languageClass = codeClasses.find(name => name.startsWith('language-'));
   if (!languageClass) return pre;
   const language = languageClass.slice('language-'.length).toLowerCase();
+
+  if (EMBED_LANGUAGES.has(language)) {
+    const embed = buildFencedEmbed(language, textOf(code));
+    if (embed) return embed;
+    return pre;
+  }
 
   const fence = ctx.fenceForPre.get(pre);
 
@@ -3147,6 +3424,23 @@ function transformLinks(parent: any) {
   }
 }
 
+function transformImages(parent: any) {
+  const children: any[] = parent.children ?? [];
+  for (let i = 0; i < children.length; i += 1) {
+    const child = children[i];
+    if (!isElement(child, 'img')) continue;
+    const next = children[i + 1];
+    if (next?.type === 'text') {
+      const match = /^\s*\{:?\s*([^{}\n]*)\}\s*/.exec(next.value ?? '');
+      if (match && applyAttributeList(child, match[1])) {
+        const rest = next.value.slice(match[0].length);
+        if (rest) next.value = rest;
+        else children.splice(i + 1, 1);
+      }
+    }
+  }
+}
+
 function transformTaskList(list: any) {
   addClass(list, 'markdown-docs-task-list');
   const enableCheckbox = (node: any) => {
@@ -3227,6 +3521,97 @@ function wrapCaptions(parent: any) {
   parent.children = result;
 }
 
+function transformGalleries(parent: any) {
+  const children: any[] = parent.children ?? [];
+  for (const child of children) {
+    if (
+      !isElement(child, 'div') ||
+      !(hasClass(child, 'markdown-docs-gallery') || hasClass(child, 'gallery'))
+    ) {
+      continue;
+    }
+    addClass(child, 'markdown-docs-gallery');
+    const title =
+      typeof child.properties?.title === 'string' ? child.properties.title : '';
+    if (child.properties) delete child.properties.title;
+    const galleryFigure = (img: any) => {
+      const alt =
+        typeof img.properties?.alt === 'string' ? img.properties.alt : '';
+      return element(
+        'figure',
+        { className: ['markdown-docs-gallery-item'] },
+        alt ? [img, element('figcaption', {}, [textNode(alt)])] : [img],
+      );
+    };
+    const collect = (nodes: any[]): any[] => {
+      const out: any[] = [];
+      for (const node of nodes) {
+        if (isElement(node, 'img')) {
+          out.push(galleryFigure(node));
+        } else if (
+          isElement(node, 'p') ||
+          isElement(node, 'figure') ||
+          isElement(node, 'a')
+        ) {
+          const nested = collect(node.children ?? []);
+          if (
+            nested.some(
+              item =>
+                isElement(item, 'figure') &&
+                hasClass(item, 'markdown-docs-gallery-item'),
+            )
+          ) {
+            out.push(...nested);
+          } else {
+            out.push(node);
+          }
+        } else {
+          out.push(node);
+        }
+      }
+      return out;
+    };
+    const body = collect(child.children ?? []);
+    const next: any[] = [];
+    if (title) {
+      next.push(
+        element('div', { className: ['markdown-docs-gallery-title'] }, [
+          textNode(title),
+        ]),
+      );
+    }
+    next.push(...body);
+    child.children = next;
+  }
+}
+
+function transformMediaParagraphs(parent: any) {
+  const children: any[] = parent.children ?? [];
+  const result: any[] = [];
+  for (const child of children) {
+    if (isElement(child, 'p')) {
+      const meaningful = (child.children ?? []).filter(
+        (node: any) => !(node?.type === 'text' && !String(node.value).trim()),
+      );
+      if (meaningful.length === 1 && isElement(meaningful[0], 'a')) {
+        const node = meaningful[0];
+        const href =
+          typeof node.properties?.href === 'string' ? node.properties.href : '';
+        const label = textOf(node).trim();
+        if (href && (!label || label === href)) {
+          const embed = embedFromUrl(href);
+          if (embed) {
+            result.push(embed);
+            continue;
+          }
+        }
+      }
+    }
+    result.push(child);
+  }
+  parent.children = result;
+}
+
 function transformCrossReferences(parent: any, ctx: ExtensionContext) {
   if (
     parent?.tagName === 'a' ||
@@ -3286,6 +3671,86 @@ function transformCrossReferencesTree(node: any, ctx: ExtensionContext) {
     }
   }
   transformCrossReferences(node, ctx);
+}
+
+const QUARTO_PREFIXES: Record<string, string> = {
+  fig: 'Figure',
+  tbl: 'Table',
+  sec: 'Section',
+  eq: 'Equation',
+  lst: 'Listing',
+};
+
+function transformQuartoRefsTree(tree: any) {
+  const ids = new Set<string>();
+  const labels = new Map<string, string>();
+  const counters: Record<string, number> = {};
+  const collect = (node: any) => {
+    if (!Array.isArray(node?.children)) return;
+    for (const child of node.children) {
+      if (!isElement(child)) continue;
+      const id =
+        typeof child.properties?.id === 'string' ? child.properties.id : '';
+      if (id) {
+        ids.add(id);
+        const prefix = /^(fig|tbl|sec|eq|lst)-/.exec(id)?.[1];
+        if (prefix) {
+          counters[prefix] = (counters[prefix] ?? 0) + 1;
+          labels.set(id, `${QUARTO_PREFIXES[prefix]} ${counters[prefix]}`);
+        }
+      }
+      collect(child);
+    }
+  };
+  collect(tree);
+  if (ids.size === 0) return;
+  const replace = (parent: any) => {
+    if (!Array.isArray(parent?.children)) return;
+    const result: any[] = [];
+    for (const child of parent.children) {
+      if (isElement(child)) {
+        if (['a', 'code', 'pre', 'script', 'style'].includes(child.tagName)) {
+          result.push(child);
+          continue;
+        }
+        replace(child);
+        result.push(child);
+        continue;
+      }
+      if (child?.type !== 'text') {
+        result.push(child);
+        continue;
+      }
+      const value = String(child.value);
+      const regex =
+        /(^|[^\w@])@((?:fig|tbl|sec|eq|lst)-[A-Za-z0-9_:-]+(?:\.[A-Za-z0-9_-]+)*)/g;
+      let last = 0;
+      let match: RegExpExecArray | null;
+      let changed = false;
+      const parts: any[] = [];
+      while ((match = regex.exec(value))) {
+        const id = match[2];
+        if (!ids.has(id)) continue;
+        changed = true;
+        const before = value.slice(last, match.index) + match[1];
+        if (before) parts.push(textNode(before));
+        parts.push(
+          element('a', { href: `#${id}`, className: ['markdown-docs-xref'] }, [
+            textNode(labels.get(id) ?? id),
+          ]),
+        );
+        last = match.index + match[0].length;
+      }
+      if (!changed) {
+        result.push(child);
+        continue;
+      }
+      if (last < value.length) parts.push(textNode(value.slice(last)));
+      result.push(...parts);
+    }
+    parent.children = result;
+  };
+  replace(tree);
 }
 
 const MAGICLINK_NAME =
@@ -3708,12 +4173,67 @@ function moveEndnotes(tree: any) {
   );
 }
 
+function resolveTargets(parent: any) {
+  const children: any[] = parent.children ?? [];
+  const result: any[] = [];
+  for (let i = 0; i < children.length; i += 1) {
+    const child = children[i];
+    if (!isElement(child, 'div') || !hasClass(child, 'markdown-docs-target')) {
+      result.push(child);
+      continue;
+    }
+    const target =
+      typeof child.properties?.title === 'string' ? child.properties.title : '';
+    let nextIndex = i + 1;
+    while (
+      nextIndex < children.length &&
+      children[nextIndex]?.type === 'text' &&
+      !String(children[nextIndex].value).trim()
+    ) {
+      nextIndex += 1;
+    }
+    const next = children[nextIndex];
+    if (target && isElement(next)) {
+      if (!next.properties) next.properties = {};
+      next.properties.id = target;
+      result.push(next);
+      i = nextIndex;
+      continue;
+    }
+    i = nextIndex - 1;
+  }
+  parent.children = result;
+}
+
+function applyMediaDefaults(node: any) {
+  if (!Array.isArray(node?.children)) return;
+  for (const child of node.children) {
+    if (isElement(child, 'img')) {
+      if (!child.properties) child.properties = {};
+      if (!child.properties.loading) child.properties.loading = 'lazy';
+      if (!child.properties.decoding) child.properties.decoding = 'async';
+    }
+    if (isElement(child, 'iframe')) {
+      if (!child.properties) child.properties = {};
+      if (!GENERATED_IFRAMES.has(child)) {
+        delete child.properties.sandbox;
+        child.properties.sandbox = '';
+      }
+      if (!child.properties.loading) child.properties.loading = 'lazy';
+    }
+    applyMediaDefaults(child);
+  }
+}
+
 function transformParent(parent: any, ctx: ExtensionContext) {
   if (!Array.isArray(parent?.children)) return;
 
   groupTabs(parent, ctx);
   groupCards(parent);
+  resolveTargets(parent);
+  transformGalleries(parent);
   transformLinks(parent);
+  transformImages(parent);
   applyFancyListTypes(parent);
   for (const child of parent.children) {
     if (
@@ -3749,7 +4269,12 @@ function transformParent(parent: any, ctx: ExtensionContext) {
   const withBlockAttrs: any[] = [];
   for (const child of parent.children) {
     if (isElement(child, 'p')) {
-      const match = /^\s*\{:?\s*([^{}]*)\}\s*$/.exec(textOf(child));
+      const textOnly = (child.children ?? []).every(
+        (node: any) => node?.type === 'text',
+      );
+      const match = textOnly
+        ? /^\s*\{:?\s*([^{}]*)\}\s*$/.exec(textOf(child))
+        : null;
       if (match) {
         let previousIndex = withBlockAttrs.length - 1;
         while (
@@ -3913,6 +4438,7 @@ function transformParent(parent: any, ctx: ExtensionContext) {
   wrapCaptions(parent);
   applyLineBreaks(parent);
   applyAutoDirection(parent);
+  transformMediaParagraphs(parent);
 
   for (const child of parent.children) {
     if (!isElement(child)) continue;
@@ -3974,9 +4500,11 @@ export const rehypeMarkdownExtensions: Plugin = () => {
     };
     transformParent(tree, ctx);
     transformCrossReferencesTree(tree, ctx);
+    transformQuartoRefsTree(tree);
     transformMagicLinksTree(tree);
     moveEndnotes(tree);
     replaceAbbreviations(tree, abbreviations, false);
     restoreEscapes(tree);
+    applyMediaDefaults(tree);
   };
 };

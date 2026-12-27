@@ -9,6 +9,9 @@ import rehypeRaw from 'rehype-raw';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 import rehypeStringify from 'rehype-stringify';
 import {
+  isAbsoluteHttpUrl,
+  isSafeImageUrl,
+  isSafeMediaUrl,
   prepareMarkdown,
   rehypeMarkdownExtensions,
 } from './markdownExtensions';
@@ -40,6 +43,55 @@ const useStyles = makeStyles(
       },
       '& img': {
         maxWidth: '100%',
+        height: 'auto',
+      },
+      '& .markdown-docs-gallery': {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+        gap: theme.spacing(1.5),
+        margin: theme.spacing(1.5, 0),
+      },
+      '& .markdown-docs-gallery-title': {
+        gridColumn: '1 / -1',
+        fontWeight: 600,
+        marginBottom: theme.spacing(0.75),
+      },
+      '& .markdown-docs-gallery-item': {
+        margin: 0,
+      },
+      '& .markdown-docs-gallery-item img': {
+        width: '100%',
+        height: 'auto',
+        display: 'block',
+        borderRadius: 4,
+      },
+      '& .markdown-docs-gallery-item figcaption': {
+        marginTop: theme.spacing(0.5),
+        fontSize: '0.85em',
+        color: theme.palette.textSubtle,
+      },
+      '& .markdown-docs-embed': {
+        margin: theme.spacing(1, 0),
+      },
+      '& .markdown-docs-embed iframe': {
+        width: '100%',
+        aspectRatio: '16 / 9',
+        border: 0,
+        display: 'block',
+      },
+      '& .markdown-docs-embed video': {
+        width: '100%',
+        height: 'auto',
+      },
+      '& .markdown-docs-embed audio': {
+        width: '100%',
+      },
+      '& .markdown-docs-embed video, & .markdown-docs-embed audio': {
+        maxWidth: '100%',
+      },
+      '& .markdown-docs-svg svg': {
+        maxWidth: '100%',
+        height: 'auto',
       },
       '& pre': {
         backgroundColor: theme.palette.type === 'dark' ? '#1b1d22' : '#f6f8fa',
@@ -613,12 +665,95 @@ const schema = {
       'semantics',
       'annotation',
       'annotation-xml',
+      'iframe',
+      'video',
+      'audio',
+      'source',
+      'track',
+      'svg',
+      'g',
+      'path',
+      'circle',
+      'ellipse',
+      'rect',
+      'line',
+      'polyline',
+      'polygon',
+      'text',
+      'tspan',
+      'defs',
+      'title',
+      'desc',
+      'linearGradient',
+      'radialGradient',
+      'stop',
+      'symbol',
+      'use',
+      'clipPath',
+      'mask',
+      'pattern',
+      'marker',
     ]),
   ),
   attributes: {
     ...defaultSchema.attributes,
     // Keep class names for code highlighting, addons and extension styles.
-    '*': [...(defaultSchema.attributes?.['*'] ?? []), 'className', 'data*'],
+    '*': [
+      ...(defaultSchema.attributes?.['*'] ?? []),
+      'className',
+      'data*',
+      'viewBox',
+      'xmlns',
+      'fill',
+      'fillRule',
+      'fillOpacity',
+      'stroke',
+      'strokeWidth',
+      'strokeLinecap',
+      'strokeLinejoin',
+      'strokeOpacity',
+      'd',
+      'cx',
+      'cy',
+      'r',
+      'x',
+      'y',
+      'x1',
+      'x2',
+      'y1',
+      'y2',
+      'points',
+      'transform',
+      'rx',
+      'ry',
+      'opacity',
+      'fontSize',
+      'textAnchor',
+      'role',
+    ],
+    img: ['src', 'longDesc', 'loading', 'decoding', 'srcSet', 'sizes'],
+    iframe: [
+      'src',
+      'loading',
+      'allow',
+      'allowFullScreen',
+      'frameBorder',
+      'referrerPolicy',
+      'sandbox',
+    ],
+    video: [
+      'src',
+      'controls',
+      'poster',
+      'loop',
+      'muted',
+      'autoplay',
+      'playsInline',
+      'preload',
+    ],
+    audio: ['src', 'controls', 'loop', 'muted', 'autoplay', 'preload'],
+    source: ['src', 'type'],
+    track: ['src', 'kind', 'srclang', 'default'],
     progress: ['value', 'max'],
     math: ['display', 'dir', 'xmlns'],
     mi: ['mathvariant'],
@@ -653,10 +788,69 @@ const schema = {
     // The default schema restricts li class names to `task-list-item`.
     li: ['className'],
   },
+  protocols: {
+    ...defaultSchema.protocols,
+    src: [...(defaultSchema.protocols?.src ?? []), 'data'],
+  },
   // The default schema forces inputs to be disabled checkboxes. Tabs and code
   // folding need enabled radio buttons and checkboxes.
   required: { ...defaultSchema.required, input: {} },
 };
+
+function isSafeSrcSet(value: string): boolean {
+  if (/data:|javascript:|vbscript:|\\/i.test(value)) return false;
+  return value.split(',').every(part => {
+    const url = part.trim().split(/\s+/)[0];
+    return Boolean(url) && isSafeMediaUrl(url);
+  });
+}
+
+// `data:` sources are needed for safe inline images, such as Jupyter
+// attachments. This pass removes unsafe `src` values from media tags after
+// sanitizing.
+function rehypeSafeMedia() {
+  return (tree: any) => {
+    const walk = (node: any) => {
+      if (!Array.isArray(node?.children)) return;
+      node.children = node.children.filter((child: any) => {
+        if (child?.type === 'element') {
+          const tag = child.tagName;
+          const src = child.properties?.src;
+          if (tag === 'img') {
+            if (!isSafeImageUrl(src)) return false;
+            const srcSet = child.properties?.srcSet;
+            if (typeof srcSet === 'string' && !isSafeSrcSet(srcSet)) {
+              delete child.properties.srcSet;
+            }
+          }
+          if (tag === 'iframe' && !isAbsoluteHttpUrl(src)) return false;
+          if (tag === 'source' || tag === 'track') {
+            if (!isSafeMediaUrl(src)) return false;
+          }
+          if (tag === 'video' || tag === 'audio') {
+            if (src !== undefined && !isSafeMediaUrl(src)) return false;
+            if (src === undefined) {
+              const safeSource = (child.children ?? []).some(
+                (sub: any) =>
+                  sub?.type === 'element' &&
+                  sub.tagName === 'source' &&
+                  isSafeMediaUrl(sub.properties?.src),
+              );
+              if (!safeSource) return false;
+            }
+            const poster = child.properties?.poster;
+            if (typeof poster === 'string' && !isSafeMediaUrl(poster)) {
+              delete child.properties.poster;
+            }
+          }
+        }
+        walk(child);
+        return true;
+      });
+    };
+    walk(tree);
+  };
+}
 
 const processor = unified()
   .use(remarkParse)
@@ -665,6 +859,7 @@ const processor = unified()
   .use(rehypeRaw)
   .use(rehypeMarkdownExtensions)
   .use(rehypeSanitize as any, schema as any)
+  .use(rehypeSafeMedia as any)
   .use(rehypeStringify);
 
 type MarkdownBodyProps = {

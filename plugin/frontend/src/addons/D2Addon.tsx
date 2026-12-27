@@ -1,5 +1,6 @@
 import React from 'react';
 import { useCodeBlocks } from './dom';
+import { setSanitizedHtml } from './sanitize';
 import { loadD2 } from './optionalModules';
 
 export function D2Addon({
@@ -15,7 +16,7 @@ export function D2Addon({
     try {
       const svg = await d2.renderSVG(code);
       if (!wrapper.isConnected) return;
-      wrapper.innerHTML = svg;
+      setSanitizedHtml(wrapper, svg);
       // Use the viewBox width as the native size, so a small diagram is not
       // stretched to the page width.
       const element = wrapper.querySelector('svg');

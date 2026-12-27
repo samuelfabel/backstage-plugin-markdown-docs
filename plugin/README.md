@@ -56,7 +56,7 @@ metadata:
     markdown-docs/source: https://github.com/org/repo/tree/main/docs
 ```
 
-Markdown files (`.md` / `.mdx`) found at the source are listed and rendered. No
+Markdown files (`.md` / `.mdx`) and Jupyter notebooks (`.ipynb`) found at the source are listed and rendered. No
 MkDocs configuration is required.
 
 The source can also be a local directory, for example `/srv/docs` or

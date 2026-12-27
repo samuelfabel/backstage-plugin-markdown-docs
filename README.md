@@ -11,7 +11,7 @@
 ## What the plugin does
 
 - Shows a **Documentation** tab on catalog entities at path `markdown-docs`.
-- Lists the `.md` and `.mdx` files in a local folder, a single file, a remote tree, or a remote file.
+- Lists the `.md`, `.mdx`, and `.ipynb` files in a local folder, a single file, a remote tree, or a remote file. Notebook files render their Markdown cells.
 - Resolves the source from `markdown-docs/source`, `backstage.io/techdocs-ref`, or `backstage.io/source-location`.
 - Renders GitHub Flavored Markdown, tables, task lists, footnotes, raw HTML (sanitized), and fenced code blocks.
 - Adds Markdown syntax extensions without an addon: frontmatter, heading ids, table of contents, abbreviations, definition lists, underline, highlight, insert, superscript, subscript, keyboard keys, spoilers, wiki links, attribute lists, critic markup, emoji shortcodes, smart symbols with ordinals and fractions, progress bars, content tabs, details blocks, and callout directives.
@@ -27,6 +27,7 @@
 - Renders draw.io and LikeC4 blocks with built-in addons. Both render in the browser without a static draw.io viewer script or a LikeC4 build step. Both accept a `file="path"` option to load the diagram from a file in the documentation source.
 - Renders inline math with `$...$`.
 - Renders MathML directly, converts AsciiMath and TeX math delimiters to MathML, renders full TeX in `mathjax` blocks with MathJax, embeds Kroki diagrams with `kroki-<type>` blocks, and shows Marp slide decks with `marp: true` frontmatter.
+- Supports MyST and Quarto syntax: targets, roles, divs, cross references, and citations. Adds image attributes, lazy loading, responsive images, galleries, and iframe, video, audio, and SVG embeds, including YouTube and Vimeo.
 - Adds a copy button to code blocks and a toolbar button that changes the text size from 100% to 150%.
 - Loads addon renderer libraries only when their block appears, and keeps working when a library is missing.
 - Accepts custom addons as extensions of the `markdown-docs` frontend plugin.

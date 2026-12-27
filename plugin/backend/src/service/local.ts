@@ -4,11 +4,11 @@ import path from 'path';
 export type LocalSource = { root: string; file?: string };
 
 function isMarkdown(file: string): boolean {
-  return /\.(md|mdx)$/i.test(file);
+  return /\.(md|mdx|ipynb)$/i.test(file);
 }
 
 /**
- * Reads a local source: a directory, or a single Markdown file.
+ * Reads a local source: a directory, or a single Markdown or notebook file.
  * Returns undefined when `source` is a URL for a remote reader.
  */
 export function localSource(source: string): LocalSource | undefined {
@@ -21,7 +21,7 @@ export function localSource(source: string): LocalSource | undefined {
     : { root: target };
 }
 
-/** Lists the Markdown files under `root`, as paths relative to `root`. */
+/** Lists the Markdown and notebook files under `root`, as paths relative to `root`. */
 export async function listMarkdownFiles(root: string): Promise<string[]> {
   const found: string[] = [];
 

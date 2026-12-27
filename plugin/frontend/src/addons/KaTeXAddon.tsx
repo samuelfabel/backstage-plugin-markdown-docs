@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { replaceTextMatches, useCodeBlocks } from './dom';
+import { setSanitizedHtml } from './sanitize';
 import { AddonPackageMissingError, type KatexApi } from './optional';
 import { loadKatex } from './optionalModules';
 
@@ -42,10 +43,14 @@ export function KaTeXAddon({
     async (code, wrapper) => {
       const katex = await getKatex();
       // Throw on bad math, so the code block comes back instead of a red error.
-      wrapper.innerHTML = katex.renderToString(code, {
-        displayMode: true,
-        throwOnError: true,
-      });
+      setSanitizedHtml(
+        wrapper,
+        katex.renderToString(code, {
+          displayMode: true,
+          throwOnError: true,
+          trust: false,
+        }),
+      );
     },
   );
 
@@ -101,10 +106,14 @@ export function KaTeXAddon({
       for (const host of hosts) {
         replaceTextMatches(host, /\$([^$\n]+)\$/g, match => {
           const span = document.createElement('span');
-          span.innerHTML = katex.renderToString(match[1], {
-            displayMode: false,
-            throwOnError: false,
-          });
+          setSanitizedHtml(
+            span,
+            katex.renderToString(match[1], {
+              displayMode: false,
+              throwOnError: false,
+              trust: false,
+            }),
+          );
           const fragment = document.createDocumentFragment();
           fragment.appendChild(span);
           return fragment;

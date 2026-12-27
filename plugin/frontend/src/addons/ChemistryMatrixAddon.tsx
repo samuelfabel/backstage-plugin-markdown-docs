@@ -1,5 +1,6 @@
 import React from 'react';
 import { useCodeBlocks } from './dom';
+import { setSanitizedHtml } from './sanitize';
 import type { KatexApi } from './optional';
 import { loadKatexMhchem } from './optionalModules';
 
@@ -53,10 +54,14 @@ export function ChemistryMatrixAddon({
       const isMatrix = MATRIX_LANGUAGES.includes(languageOf(pre));
       const tex = isMatrix ? matrixToTex(code) : chemToTex(code);
       // Throw on bad input, so the code block comes back instead of an error.
-      wrapper.innerHTML = katex.renderToString(tex, {
-        displayMode: true,
-        throwOnError: true,
-      });
+      setSanitizedHtml(
+        wrapper,
+        katex.renderToString(tex, {
+          displayMode: true,
+          throwOnError: true,
+          trust: false,
+        }),
+      );
     },
   );
 

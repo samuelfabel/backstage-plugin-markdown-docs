@@ -1,5 +1,6 @@
 import type { MarkdownDocsAddonComponentProps } from '../alpha';
 import { useCodeBlocks } from './dom';
+import { setSanitizedHtml } from './sanitize';
 import type { DrawioApi } from './optional';
 import { loadDrawio } from './optionalModules';
 
@@ -100,7 +101,7 @@ export function DrawioAddon({
         svg.removeAttribute('height');
         svg.style.cssText = `display:block;width:${width}px;max-width:100%;height:auto;`;
         // Keep only the static SVG. The graph owns event listeners, so destroy it.
-        wrapper.innerHTML = svg.outerHTML;
+        setSanitizedHtml(wrapper, svg.outerHTML);
       } finally {
         graph.destroy();
       }

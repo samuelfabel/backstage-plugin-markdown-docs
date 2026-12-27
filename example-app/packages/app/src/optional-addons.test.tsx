@@ -81,6 +81,42 @@ describe('optional addon libraries', () => {
   }, 60000);
 
   if (hasKatex) {
+    it('sanitizes malicious math blocks', async () => {
+      const content = [
+        '```math',
+        '\\href{javascript:alert(1)}{click} \\text{<img src=x onerror=alert(2)>}',
+        '```',
+      ].join('\n');
+      const { container } = render(
+        <Harness content={content} addon="katex" />,
+      );
+
+      await waitFor(
+        () => {
+          expect(container.querySelector('.markdown-docs-katex .katex')).not.toBeNull();
+        },
+        { timeout: 10000 },
+      );
+
+      const wrapper = container.querySelector('.markdown-docs-katex')!;
+      expect(
+        wrapper.querySelectorAll('script, iframe, object, embed, img'),
+      ).toHaveLength(0);
+      expect(wrapper.querySelector('a[href^="javascript:"]')).toBeNull();
+      for (const element of Array.from(wrapper.querySelectorAll('*'))) {
+        for (const attr of Array.from(element.attributes)) {
+          const name = attr.name.toLowerCase();
+          expect(name.startsWith('on')).toBe(false);
+          if (name === 'href') {
+            expect(attr.value).not.toMatch(/^javascript:/i);
+          }
+          if (name === 'style') {
+            expect(attr.value).not.toMatch(/javascript:|url\(/i);
+          }
+        }
+      }
+    });
+
     it('renders KaTeX when katex is installed', async () => {
       const { container } = render(
         <Harness content={displayMathContent} addon="katex" />,

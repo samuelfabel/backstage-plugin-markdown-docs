@@ -1,5 +1,6 @@
 import React from 'react';
 import { useCodeBlocks } from './dom';
+import { setSanitizedHtml } from './sanitize';
 import type { KatexApi } from './optional';
 import { loadTheoremProofAlgorithmKatex } from './optionalModules';
 
@@ -90,19 +91,27 @@ function renderContent(
       const math = document.createElement('div');
       math.className = 'markdown-docs-theorem-math';
       // Throw on bad math, so the code block comes back instead of an error.
-      math.innerHTML = katex.renderToString(tex, {
-        displayMode: true,
-        throwOnError: true,
-      });
+      setSanitizedHtml(
+        math,
+        katex.renderToString(tex, {
+          displayMode: true,
+          throwOnError: true,
+          trust: false,
+        }),
+      );
       body.appendChild(math);
       line = null;
     } else {
       const math = document.createElement('span');
       math.className = 'markdown-docs-theorem-math-inline';
-      math.innerHTML = katex.renderToString(tex, {
-        displayMode: false,
-        throwOnError: true,
-      });
+      setSanitizedHtml(
+        math,
+        katex.renderToString(tex, {
+          displayMode: false,
+          throwOnError: true,
+          trust: false,
+        }),
+      );
       ensureLine().appendChild(math);
     }
     lastIndex = match.index + match[0].length;

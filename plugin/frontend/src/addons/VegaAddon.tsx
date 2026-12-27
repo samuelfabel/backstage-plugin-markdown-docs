@@ -1,5 +1,6 @@
 import React from 'react';
 import { useCodeBlocks } from './dom';
+import { sanitizeAddonElement } from './sanitize';
 import { loadVegaEmbed } from './optionalModules';
 
 export function VegaAddon({
@@ -17,8 +18,11 @@ export function VegaAddon({
     async (code, wrapper) => {
       const spec = JSON.parse(code);
       const embed = await loadVegaEmbed();
+      const holder = document.createElement('div');
+      await embed(holder, spec, { actions: false, renderer: 'svg' });
+      sanitizeAddonElement(holder);
       wrapper.textContent = '';
-      await embed(wrapper, spec, { actions: false, renderer: 'svg' });
+      wrapper.append(...Array.from(holder.childNodes));
     },
   );
 

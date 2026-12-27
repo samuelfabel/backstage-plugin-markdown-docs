@@ -35,7 +35,7 @@ spec:
 
 A relative path is resolved against the working directory of the backend process. In `example-app`, the backend runs from `packages/backend`, so the demo entity uses `../../../plugin/example/docs`.
 
-The backend lists all `.md` and `.mdx` files under the folder, including subfolders. It skips hidden files, hidden folders, and `node_modules`. The file list is sorted.
+The backend lists all `.md`, `.mdx`, and `.ipynb` files under the folder, including subfolders. It skips hidden files, hidden folders, and `node_modules`. The file list is sorted.
 
 You can also use a `file://` URL:
 
@@ -47,7 +47,7 @@ metadata:
 
 ## Use a single local Markdown file
 
-Set `markdown-docs/source` to a `.md` or `.mdx` file to show only that page:
+Set `markdown-docs/source` to a `.md`, `.mdx`, or `.ipynb` file to show only that page:
 
 ```yaml
 metadata:
@@ -67,7 +67,7 @@ metadata:
     markdown-docs/source: https://github.com/org/repo/tree/main/docs
 ```
 
-The backend asks the Backstage URL reader for the tree. It lists the `.md` and `.mdx` files in the tree and sorts their paths. The paths are relative to the tree you point at.
+The backend asks the Backstage URL reader for the tree. It lists the `.md`, `.mdx`, and `.ipynb` files in the tree and sorts their paths. The paths are relative to the tree you point at.
 
 Examples of tree URLs:
 
@@ -86,7 +86,7 @@ Your Backstage app must have the matching integration configured. The plugin use
 
 ## Use a single remote Markdown file
 
-Set `markdown-docs/source` to a direct `.md` or `.mdx` URL:
+Set `markdown-docs/source` to a direct `.md`, `.mdx`, or `.ipynb` URL:
 
 ```yaml
 metadata:
